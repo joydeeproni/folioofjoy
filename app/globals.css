@@ -78,6 +78,27 @@ body {
   font-weight: 400;
   font-display: swap;
 }
+/* Cabinet Grotesk Black (Fontshare, ITF Free Font License): heading-face
+   variant, see .display-heading below. */
+@font-face {
+  font-family: 'Cabinet Grotesk';
+  src: url('/fonts/CabinetGrotesk-Black.woff2') format('woff2');
+  font-weight: 900;
+  font-display: swap;
+}
+/* MC Delorme (Joy's file, single Regular): heading-face variant. */
+@font-face {
+  font-family: 'MC Delorme';
+  src: url('/fonts/MCDelorme.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Labor Union';
+  src: url('/fonts/LaborUnion-Small.otf') format('opentype');
+  font-weight: 400;
+  font-display: swap;
+}
 
 @custom-variant dark (&:is(.dark *));
 
@@ -142,6 +163,8 @@ body {
   --font-mono: 'Praktikal', monospace;
   --font-heading: 'Praktikal', sans-serif;
   --font-body: 'Galeria', sans-serif;
+  /* Geist Pixel is the display / heading face. Labor Union (trialled here)
+     stays registered above if we want it back. */
   --font-pixel: 'Geist Pixel', monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -196,19 +219,21 @@ body {
   * {
     @apply border-border outline-ring/50;
   }
-  /* Root background tracks the live theme so the mobile status bar / address
-     bar area and desktop overscroll blend with the page instead of showing
-     a black crop. */
+  /* html takes the colour at the top edge and body the colour at the bottom
+     edge (see ViewportEdges), so Safari's status bar / toolbar and overscroll
+     blend with the page. Before hydration both fall back to the live theme. */
   html,
   body {
-    background-color: var(--theme-bg);
     /* App-like feel: no rubber-band overscroll, no grey tap-flash. */
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
   }
+  html {
+    background-color: var(--edge-top-background, var(--theme-bg));
+  }
   body {
     @apply text-foreground;
-    transition: background-color 1000ms ease-in-out;
+    background-color: var(--edge-bottom-background, var(--theme-bg));
   }
   /* Kill the 300ms tap delay / double-tap-to-zoom on interactive elements
      without disabling pinch-zoom (accessibility). */
@@ -221,6 +246,43 @@ body {
   textarea {
     touch-action: manipulation;
   }
+}
+
+/* Viewport edge strips (components/viewport-edges.tsx): thin fixed bands at
+   the top and bottom edges, painted the colour of the surface they touch, so
+   Safari tints its status bar and toolbar from them. At least 12px, or the
+   full safe-area inset where there is one. Above page content and modals,
+   below the dither transition; controls sit further in (1.25rem + inset), so
+   the strips never cover them. `color` exposes the resolved theme background
+   to the script as its fallback. */
+.edge-top,
+.edge-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 400;
+  pointer-events: none;
+  color: var(--theme-bg);
+}
+.edge-top {
+  top: 0;
+  height: max(12px, env(safe-area-inset-top));
+}
+.edge-bottom {
+  bottom: 0;
+  height: max(12px, env(safe-area-inset-bottom));
+}
+.edge-top::after,
+.edge-bottom::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.edge-top::after {
+  background-color: var(--edge-top-background, var(--theme-bg));
+}
+.edge-bottom::after {
+  background-color: var(--edge-bottom-background, var(--theme-bg));
 }
 
 /* Green highlight when selecting any text across the site. Kept UNLAYERED so
@@ -256,6 +318,20 @@ body {
 
 .animate-caption-fade {
   animation: caption-fade 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Preview Work: the reel fading back in after a filter change. */
+@keyframes reel-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.animate-reel-in {
+  animation: reel-in 450ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-reel-in { animation: none; }
 }
 
 /* Tiny inventory-sprite motion for illustrated objects on the About page.
@@ -366,4 +442,63 @@ body {
   @keyframes nb-turn-prev {
     from, to { transform: translateZ(3px); filter: brightness(1); }
   }
+}
+
+/* Display-face spacing, tuned live from the "Display font · everywhere" dialkit
+   panel (components/dev/display-font-dials.tsx), which writes these vars onto
+   <html>. Unset vars fall back to the font's own metrics. Inline styles (the
+   hero quote has its own panel) still win. */
+.font-pixel {
+  letter-spacing: var(--pixel-tracking, normal);
+  word-spacing: var(--pixel-word-spacing, normal);
+  font-kerning: var(--pixel-kerning, auto);
+}
+html[data-pixel-leading] .font-pixel {
+  line-height: var(--pixel-leading);
+}
+
+/* Homepage hero quote: components/home/center-stage.tsx sets these vars from
+   its dial. Portrait screens get their own size / measure / alignment. */
+.hero-quote {
+  font-size: var(--q-size);
+  max-width: var(--q-measure);
+  text-align: var(--q-align);
+}
+@media (orientation: portrait) {
+  .hero-quote {
+    font-size: var(--q-size-p);
+    max-width: var(--q-measure-p);
+    text-align: var(--q-align-p);
+  }
+}
+
+/* Heading face. `.display-heading` marks the display headings (About lede,
+   the home preview words) — not post numbers or drop caps, which stay on
+   Geist Pixel. Default (no attribute, and production): MC Delorme, uppercase.
+   The dev "Display font · everywhere" dialkit panel can try the other faces
+   via html[data-heading-face]. Unlayered, so these win over Tailwind's
+   font-pixel / font-light utilities. */
+:root {
+  --heading-face: 'MC Delorme', sans-serif;
+}
+html[data-heading-face='pixel'] {
+  --heading-face: 'Geist Pixel', monospace;
+}
+html[data-heading-face='serif'] {
+  --heading-face: var(--font-geist-serif), 'Times New Roman', serif;
+}
+html[data-heading-face='cabinet'] {
+  --heading-face: 'Cabinet Grotesk', sans-serif;
+}
+.display-heading {
+  font-family: var(--heading-face);
+  font-weight: 400;
+  text-transform: uppercase;
+}
+html[data-heading-face='pixel'] .display-heading,
+html[data-heading-face='serif'] .display-heading {
+  text-transform: none;
+}
+html[data-heading-face='cabinet'] .display-heading {
+  font-weight: 900;
 }

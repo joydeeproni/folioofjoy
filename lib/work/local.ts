@@ -1,5 +1,9 @@
 import type { WorkItem, WorkLinkItem } from '@/lib/content/types'
 
+// Kinds (website / mobile / saas / brand) are NOT set here: they live in
+// content/work-kinds.json, edited from the /admin/work gallery.
+type LocalWorkItem = Omit<WorkItem, 'kinds'>
+
 // Vercel Blob store used across the site for large media (audio, covers, work).
 const BLOB = 'https://yqyhl5b6mya2r8ci.public.blob.vercel-storage.com/work'
 
@@ -7,18 +11,16 @@ const BLOB = 'https://yqyhl5b6mya2r8ci.public.blob.vercel-storage.com/work'
 // Cassi screens all link to the live site; Sanity items' links are managed in
 // the Studio.
 const CASSI: WorkLinkItem[] = [{ label: 'View Live', url: 'https://cassihome.com/' }]
+const MKS: WorkLinkItem[] = [{ label: 'View Live', url: 'https://www.mks-export.com' }]
 const INSIDER: WorkLinkItem[] = [{ label: 'View Live', url: 'https://insiderone.com/product-demo-hub/?filters=CHANNEL%3DEmail#get_demo' }]
 
 // Bespoke Work items hosted outside Sanity (uploaded to Vercel Blob). Prepended
 // to the Sanity-fed Work list so they lead the Work Preview.
-export const LOCAL_WORK: WorkItem[] = [
+export const LOCAL_WORK: LocalWorkItem[] = [
   { src: `${BLOB}/canvas-stickynote.mp4`, caption: "A draggable sticky-note canvas — an infinite whiteboard minus the ceremony.", category: 'SVC', links: [] },
   { src: `${BLOB}/property-listing-02.png`, caption: "Cassi — a home's full profile from just an address: value, flood-zone risk, the works.", category: 'SVC', links: CASSI },
   { src: `${BLOB}/mortgage-upload-01.png`, caption: "Cassi — a mortgage assistant that reads your terms and says, plainly, whether to refinance.", category: 'SVC', links: CASSI },
   { src: `${BLOB}/fact-card-01.png`, caption: "Cassi — did-you-know cards that surface a home fact before you thought to ask.", category: 'SVC', links: CASSI },
-  { src: `${BLOB}/game-result-01.png`, caption: "Mini Parkering — a game about issuing as many parking tickets as humanly possible.", category: 'JOY', links: [] },
-  { src: `${BLOB}/game-over-01.png`, caption: "Mini Parkering — game over: the lot's overloaded, but you made $230 doing it.", category: 'JOY', links: [] },
-  { src: `${BLOB}/media-player-01.png`, caption: "Media player redesign — the before and after, down to the volume slider.", category: 'JOY', links: [] },
   { src: `${BLOB}/onboarding-flow-01.png`, caption: "Cassi — the onboarding flow mapped out, from 'home intelligence' score to your first insurance upload.", category: 'SVC', links: CASSI },
   { src: `${BLOB}/upload-progress-01.png`, caption: "Cassi — the uploading-documents flow in five frames, because the in-between states matter.", category: 'SVC', links: CASSI },
   { src: `${BLOB}/claude-usage.png`, caption: "My Claude usage as a terminal stat card — 86.7M tokens, roughly 243 copies of Crime and Punishment.", category: 'JOY', links: [] },
@@ -27,7 +29,6 @@ export const LOCAL_WORK: WorkItem[] = [
   { src: `${BLOB}/cassi-carousel.mp4`, caption: 'Cassi — animated home-condition cards, each property scored at a glance', category: 'SVC', links: CASSI },
 
   // Motion walkthroughs (2026): re-encoded exports on Blob.
-  { src: `${BLOB}/tc-refine-interaction.mp4`, caption: 'Tactile Create — a border-beam on the refine-prompt field, back before everyone did it.', category: 'JOY', links: [] },
   { src: `${BLOB}/cassi-maintenance-flow.mp4`, caption: "Cassi — a maintenance flow that hands you a seasonal checklist before the season turns.", category: 'SVC', links: CASSI },
   { src: `${BLOB}/notes-for-lazy-demo.mp4`, caption: 'Notes for Lazy — jot something and download it as .txt; it stores nothing.', category: 'JOY', links: [{ label: 'View Live', url: 'https://notesforlazy.vercel.app' }] },
   { src: `${BLOB}/cassi-onboarding-splash.mp4`, caption: "Cassi — onboarding splash screens that feel like a deep breath, not a signup.", category: 'SVC', links: CASSI },
@@ -41,10 +42,18 @@ export const LOCAL_WORK: WorkItem[] = [
 
   // Tactile tooling + client work (2025–26 exports).
   { src: `${BLOB}/tactile-build-server-toggle.gif`, caption: "Tactile Build Server — a toggle that exposes options progressively rather than cluttering the page.", category: 'DTY', links: [] },
+  { src: `${BLOB}/storyboard-panel-redesign.mp4`, caption: "Tactile Create — redesigning the storyboard generator panel: one long form folded into numbered, collapsible steps.", category: 'JOY', links: [] },
   { src: `${BLOB}/tactile-core-tools.mp4`, caption: "A preview of Tactile Core Tools — the tools I designed that run game-dev operations behind the scenes.", category: 'DTY', links: [] },
   { src: `${BLOB}/rug-brand-landing.mp4`, caption: "Editorial-style landing page for a designer rug brand from India.", category: 'BIZ', links: [] },
   { src: `${BLOB}/tactile-releases-dashboard.png`, caption: "Managing app releases in the Tactile Releases Dashboard — builds organized across production, staged rollouts, managed publishing.", category: 'DTY', links: [] },
   { src: `${BLOB}/game-canvas-panel.png`, caption: "All-in-one panel to manage your game, liveops, events and build configurations.", category: 'DTY', links: [] },
+
+  // Figma UI kits (2026, self-initiated). Hues differ, so orderWork() spreads
+  // them across the preview rather than bunching them up.
+  { src: `${BLOB}/quayline-yard.png`, caption: "Quayline, a Figma kit for container terminals — the yard view, where every stack's height reads at a glance.", category: 'JOY', links: [] },
+  { src: `${BLOB}/ledgerlens-transactions.png`, caption: "Ledgerlens, a Figma kit for AML analysts — follow the money as a ribbon, then decide who gets reported.", category: 'JOY', links: [] },
+  { src: `${BLOB}/gridwork-inspections.png`, caption: "Gridwork, a Figma kit for utility crews — a season of drone findings as a heatmap, worst feeder first.", category: 'JOY', links: [] },
+  { src: `${BLOB}/shiftboard-absence.png`, caption: "Shiftboard, a Figma kit for rostering — a month of absences where letter, colour and pattern all say the same thing.", category: 'JOY', links: [] },
 
   // Personal bits + palette-cleansers scattered through the preview. The paintings
   // aren't my work — winter paintings that calm me, credited to their artists.
@@ -57,7 +66,6 @@ export const LOCAL_WORK: WorkItem[] = [
   // Migrated off Sanity (2026-07): these were the Studio-managed Work items,
   // re-hosted on Vercel Blob so all Work now lives in code. orderWork() rainbow-
   // sorts and de-dupes the whole list, so array order here doesn't matter.
-  { src: `${BLOB}/8d7b7a5f5fe367ef046a37a53704a2d248b37b9b-1600x1200.png`, caption: "Pitched the visual identity and shipped the marketing site in three weeks flat.", category: 'BIZ', links: [] },
   { src: `${BLOB}/c69c48730b9aa548c100fb67abff65593631a723-1600x1200.png`, caption: "Internal tool for content ops — made the upload queue something people stopped complaining about.", category: 'DTY', links: [] },
   { src: `${BLOB}/6db2a2bb880db9f0c289466f6026a17bbb915f20-1654x862.png`, caption: "Property analytics platform — a lot of data on a map without making anyone squint.", category: 'SVC', links: [] },
   { src: `${BLOB}/ce1d5a7a91466672d01eb5a624a8d500bef8b421-3588x2691.jpg`, caption: "Scatter plots that tell you what a neighborhood is worth before the realtor does.", category: 'SVC', links: [] },
@@ -67,16 +75,12 @@ export const LOCAL_WORK: WorkItem[] = [
   { src: `${BLOB}/c7706e0406c9c38b744a4efd191105a428b02ab1-2967x2226.jpg`, caption: "Release changelog — what broke and what got better, at a glance.", category: 'DTY', links: [] },
   { src: `${BLOB}/e4c153a46a8629b4bb2f4857d1a18dcdd1748f20-1710x1284.jpg`, caption: "Feature flag cards — dark and light mode, because designers have opinions about both.", category: 'DTY', links: [] },
   { src: `${BLOB}/ecfee3613b465884c8748e32d86936ceae604872-1555x1148.png`, caption: "Tactile Create home page — illustrated shortcut cards so starting a GDD or storyboard feels like picking from a shelf.", category: 'JOY', links: [] },
-  { src: `${BLOB}/9597a37ba94932ed6ff01020674f19bd3078cdd2-1315x1092.png`, caption: "Same page, light mode — everything untitled on purpose because scrappy docs come first, names come later.", category: 'JOY', links: [] },
   { src: `${BLOB}/40a7cf22dd5d3d193808bb85995966759e156480-1600x1200.png`, caption: "Verizon stock management app — scan, pick a rack off the store map, log it, back on the floor.", category: 'SVC', links: [] },
   { src: `${BLOB}/971476cea5640af74b5eedf11d9a719af274fbc6-640x813.png`, caption: "Value drivers — what pushes a property price up and what drags it down, no guessing required.", category: 'SVC', links: [] },
   { src: `${BLOB}/8ac3066476ce26f880ec29b70d21872ccedf0077-640x753.png`, caption: "Historical value prediction — current price, last year, next year, and a chart that outpaces the Zestimate.", category: 'SVC', links: [] },
-  { src: `${BLOB}/47498dbcf4ec237d03ef1bc1c55ba3c1960fa914-4000x4000.png`, caption: "Marketing illustration for an email platform — clean enough to sit on a hero without stealing focus.", category: 'BIZ', links: [] },
   { src: `${BLOB}/9cf7a07ac435ac70d1fa54cfd5c0002219f305bc-1600x1200.png`, caption: "Module picker for a Danish manufacturing app — color-coded progress, zero ambiguity.", category: 'SVC', links: [] },
   { src: `${BLOB}/3d5cc95970afbcce845ea42b1460469b102853d0-2058x1544.png`, caption: "Real estate analytics widgets — three chart types, one visual language, no infighting.", category: 'SVC', links: [] },
   { src: `${BLOB}/a3bba9628b7131f2cecb98c38a477e2aec1c80b0-2967x2226.jpg`, caption: "Hotel concierge widgets — room status and food ordering that feel native to the stay.", category: 'SVC', links: [] },
-  { src: `${BLOB}/65e1f609c1ee3df69605542a51eb3e4ef220edc0-4569x3426.jpg`, caption: "Carbon emissions dashboard — spend, footprint per head, and charts that make the CFO read the ESG report.", category: 'SVC', links: [] },
-  { src: `${BLOB}/ff5323ccdc1f53b07e731cacdc5cbed012fe0d0d-1600x1200.png`, caption: "Branding for an Australian carbon accounting firm — the green grid that shipped everywhere.", category: 'BIZ', links: [] },
   { src: `${BLOB}/2d679f29576573a9ae456fbd4797acd755dec630-1600x1200.png`, caption: "CarbonDash logo system — five weights, one mark, the exploration that made the final pick obvious.", category: 'BIZ', links: [] },
   { src: `${BLOB}/26956a15eb692a3378d5ffc5cd8628322e54f5f2-1600x1200.png`, caption: "Framer site for the same carbon firm — dark theme, full scroll from hero to integrations footer.", category: 'BIZ', links: [] },
   { src: `${BLOB}/c6bd6c294a9c728a77d2fb7ca66f1293fa6f6fde-1840x1000.png`, caption: "Property intelligence platform — the map view that made brokers close their spreadsheets.", category: 'SVC', links: [] },
@@ -95,8 +99,22 @@ export const LOCAL_WORK: WorkItem[] = [
   { src: `${BLOB}/1dba04ef8696b6385de4005988f61a73dba9e54e-2457x1407.png`, caption: "RFM segmentation — pick Champions or Loyal Customers and watch the audience estimate update live.", category: 'SVC', links: INSIDER },
   { src: `${BLOB}/b69f71df224fa490ade5309709bf25dffe36ccdd-2457x1989.png`, caption: "Contact list manager — upload states, tags, and counts for millions of records without the clutter.", category: 'DTY', links: [] },
   { src: `${BLOB}/6c3293fa2ea4d08c34d286423348a3a8083cd217-2457x1477.png`, caption: "Newsletter setup flow — a calm \"here's what we're working on\" that keeps onboarding unhurried.", category: 'SVC', links: [] },
-  { src: `${BLOB}/961f6a54c82e76db8fce8dbcb4ec89648edd1095-2457x1509.png`, caption: "Setup checklist — \"you're all set up\" with a satisfying green all-clear.", category: 'SVC', links: [] },
   { src: `${BLOB}/2b92ccb1a684f606d4e32c4eac32e1592cde9c48-2457x1842.png`, caption: "Illustration set for an email platform — one visual language across every empty state.", category: 'BIZ', links: INSIDER },
   { src: `${BLOB}/def2f904068bf508129457fa6b1f1bf152a06e98-1824x1365.png`, caption: "Build pipeline for a Unity game — every step green before the store build ships.", category: 'JOY', links: [] },
   { src: `${BLOB}/13c06a52226574bf93030a47cecb1de00eec3c3a.mp4`, caption: "Modular digital speed gauge design system", category: 'JOY', links: [{ label: "Explore", url: "https://garagekit.vercel.app/" }] },
+
+  // Client websites (2026-12): animated previews. MKS Exports is rendered from
+  // the live site as a section deck; Baby Atelier and Bombay Trading School are
+  // cover loops of the desktop site. In public/work/.
+  { src: '/work/mks-deck.mp4', caption: "MKS Exports — the site for a women-led, Fair Trade leather workshop in Kolkata, dealt out one section at a time.", category: 'BIZ', links: MKS },
+  { src: '/work/baby-atelier-cover.mp4', caption: "The Baby Atelier — a store for kids' rooms. The mega menu opens on nightwear and linen, then the page rolls down to the Dubai launch.", category: 'BIZ', links: [] },
+  { src: '/work/bombay-trading-cover.mp4', caption: "Bombay Trading School — \"Trade-up the way you trade\", a ticker running under the hero, then the class video and the numbers on retail losses.", category: 'BIZ', links: [] },
+
+  // Mobile app redesigns (2026-12): self-initiated concepts, re-imagining old
+  // client and agency apps. In public/work/.
+  { src: '/work/foovy-flow.jpg', caption: "Foovy, a food-waste app, redesigned — scan the shopping bag, sort it into fridge, freezer or cupboard, then share the basket.", category: 'JOY', links: [] },
+  { src: '/work/foovy-freshness.jpg', caption: "Foovy's fridge, redesigned — every item gets a freshness ring that counts down from green to amber to red.", category: 'JOY', links: [] },
+  { src: '/work/lego-stop-code.mp4', caption: "A redesign of a LEGO moulding-hall phone app — an alarm comes in, and the stop code is two taps away.", category: 'JOY', links: [] },
+  { src: '/work/dr-radio-trio.mp4', caption: "A DR radio concept — now playing, a sleep timer and waking up to P1, side by side in big friendly numbers.", category: 'JOY', links: [] },
+  { src: '/work/dr-radio-demo.mp4', caption: "The DR radio concept in use — drag the scale to seek, turn the sleep dial, roll the alarm to 06:30, paint the EQ, pick a station, jump a chapter.", category: 'JOY', links: [] },
 ]

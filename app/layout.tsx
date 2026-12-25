@@ -1,14 +1,18 @@
 import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
 import { GeistSans } from 'geist/font/sans'
+import { GeistSerif } from 'geist/font/serif'
 import { Google_Sans_Flex } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { DialRoot } from 'dialkit'
 import { Providers } from './providers'
 import { AudioUI } from '@/lib/audio-context'
 import { DitherTransition } from '@/components/dither-transition'
+import { SiteLoader } from '@/components/site-loader'
+import { ViewportEdges } from '@/components/viewport-edges'
 import { ContentProvider } from '@/components/content-provider'
 import { AgentationDev } from '@/components/dev/agentation-dev'
+import { DisplayFontDials } from '@/components/dev/display-font-dials'
 import { getWork, getWritingsNav } from '@/lib/content'
 import 'dialkit/styles.css'
 import './globals.css'
@@ -88,9 +92,9 @@ export const metadata: Metadata = {
 }
 
 // Pure black so the mobile browser chrome blends with the black homepage on
-// first paint; updated live per-track by the audio context. `viewport-fit:
-// cover` lets content extend into the notch / home-indicator regions — the
-// prerequisite for the safe-area insets.
+// first paint; ViewportEdges then keeps it on the colour at the top edge.
+// `viewport-fit: cover` lets content extend into the notch / home-indicator
+// regions — the prerequisite for the safe-area insets.
 export const viewport: Viewport = {
   themeColor: '#000000',
   width: 'device-width',
@@ -105,13 +109,14 @@ export default async function RootLayout({
 }>) {
   const work = getWork()
   const writings = getWritingsNav()
-  // Both of these exist only to expose CSS variables the guestbook stamps use.
-  // Neither sets the body font — the site's sans stays Galeria.
+  // These exist only to expose CSS variables the guestbook stamps use.
+  // None sets the body font — the site's sans stays Galeria.
   //   --font-geist-sans        Cyrillic + Vietnamese greetings
   //   --font-google-sans-flex  the passport/globe stamp styles, which lean on its
   //                            wdth axis (112 for HELLO, 39–50 for the meta rows)
+  //   --font-geist-serif       one of the heading-face variants (globals.css)
   return (
-    <html lang="en" className={`${GeistSans.variable} ${googleSansFlex.variable}`}>
+    <html lang="en" className={`${GeistSans.variable} ${GeistSerif.variable} ${googleSansFlex.variable}`}>
       <body className="font-sans antialiased min-h-dvh">
         <Providers>
           <ContentProvider work={work} writings={writings}>
@@ -119,8 +124,12 @@ export default async function RootLayout({
           </ContentProvider>
           <AudioUI />
           <DitherTransition />
+          <SiteLoader />
         </Providers>
+        {/* Direct child of <body> so the fixed edge strips have no transformed ancestor. */}
+        <ViewportEdges />
         {process.env.NODE_ENV !== 'production' && <DialRoot position="top-right" />}
+        {process.env.NODE_ENV !== 'production' && <DisplayFontDials />}
         {process.env.NODE_ENV !== 'production' && <AgentationDev />}
         {process.env.NODE_ENV === 'production' && <Analytics />}
         {process.env.NODE_ENV === 'production' && (

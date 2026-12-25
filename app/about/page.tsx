@@ -7,6 +7,7 @@ import { Guestbook } from '@/components/about/guestbook';
 import { Values } from '@/components/about/values';
 import { Kit } from '@/components/about/kit';
 import { getAbout, getInspiration, type InspirationItem } from '@/lib/content';
+import { LeanLabel } from '@/components/lean-text';
 
 // Dark, to match the rest of the site (mirrors the Writings page palette).
 const BG = '#0B0B0B';
@@ -24,9 +25,9 @@ function Name({ name, url }: InspirationItem) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current"
+      className="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current hover:text-[#2CA152]"
     >
-      {name}
+      <LeanLabel>{name}</LeanLabel>
     </a>
   );
 }
@@ -50,7 +51,7 @@ export default function About() {
         {/* Lede */}
         <Reveal>
           <header className="mx-auto max-w-2xl">
-            <h1 className="font-pixel text-4xl md:text-6xl leading-[1.05] text-balance">
+            <h1 className="font-pixel display-heading text-[min(11vw,3.75rem)] md:text-6xl leading-[1.05] text-balance">
               {about?.lede}
             </h1>
             {about?.subLede && (
