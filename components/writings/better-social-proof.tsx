@@ -26,7 +26,7 @@ const SECTIONS: TocSection[] = [
 
 function H2({ children }: { children: string }) {
   return (
-    <h2 id={slugify(children)} className="font-sans font-medium text-2xl md:text-3xl tracking-tight mt-16 mb-5 scroll-mt-24">
+    <h2 id={slugify(children)} className="font-heading font-medium text-2xl md:text-3xl tracking-tight mt-16 mb-5 scroll-mt-24">
       {children}
     </h2>
   )
@@ -101,7 +101,7 @@ export function BetterSocialProof() {
       {/* Header */}
       <div className="flex items-start gap-4">
         <span className="font-pixel text-base mt-3" style={{ opacity: 0.5 }}>03</span>
-        <h1 className="font-sans font-medium text-5xl md:text-7xl leading-[0.95] tracking-tight">Better Social Proof</h1>
+        <h1 className="font-heading font-medium text-5xl md:text-7xl leading-[0.95] tracking-tight">Better Social Proof</h1>
       </div>
 
       <p className="mt-8 font-sans text-xl md:text-2xl leading-snug" style={{ color: FG }}>

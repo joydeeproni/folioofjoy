@@ -5,7 +5,7 @@ import { motion, useScroll, useTransform, useReducedMotion, type MotionValue } f
 import { Reveal } from '@/components/reveal';
 import { FG } from './tokens';
 
-const LINE = 'font-sans font-light text-3xl leading-[1.18] tracking-tight md:text-5xl';
+const LINE = 'font-heading font-light text-3xl leading-[1.18] tracking-tight md:text-5xl';
 
 // One line, brightening 5% → 100% as it scrolls up through the view.
 function StatementLine({

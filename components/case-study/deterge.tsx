@@ -160,7 +160,7 @@ export function Deterge() {
       }
       header={
         <header className="pt-24 pb-4 md:pt-16">
-          <h1 className="font-sans font-medium text-5xl md:text-7xl leading-[0.95] tracking-tight" style={{ color: FG }}>
+          <h1 className="font-heading font-medium text-5xl md:text-7xl leading-[0.95] tracking-tight" style={{ color: FG }}>
             Deterge
           </h1>
           <p className="mt-6 max-w-[34ch] font-sans text-xl md:text-2xl leading-snug text-balance" style={{ color: FG }}>

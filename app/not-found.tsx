@@ -10,7 +10,7 @@ export default function NotFound() {
           <p className="font-mono text-[11px] uppercase tracking-[0.28em] text-[#2CA152]">
             404 · Wrong turn
           </p>
-          <h1 className="mt-5 max-w-[9ch] font-sans text-5xl font-medium leading-[0.95] tracking-tight md:text-7xl">
+          <h1 className="mt-5 max-w-[9ch] font-heading text-5xl font-medium leading-[0.95] tracking-tight md:text-7xl">
             Lost at the fair.
           </h1>
           <p className="mt-6 max-w-[34ch] font-sans text-lg leading-relaxed text-[#EDEAE0]/65">

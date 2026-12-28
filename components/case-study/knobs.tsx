@@ -149,7 +149,7 @@ export function Knobs() {
       title="Controls"
       header={
         <header className="pt-24 pb-4 md:pt-16">
-          <h1 className="font-sans font-medium text-5xl md:text-7xl leading-[0.95] tracking-tight" style={{ color: '#EDEAE0' }}>
+          <h1 className="font-heading font-medium text-5xl md:text-7xl leading-[0.95] tracking-tight" style={{ color: '#EDEAE0' }}>
             Toggles, switches, knobs
           </h1>
           <p className="mt-6 max-w-[34ch] font-sans text-xl md:text-2xl leading-snug text-balance" style={{ color: '#EDEAE0' }}>

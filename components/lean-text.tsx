@@ -69,7 +69,7 @@ export const LEAN_DEFAULTS = {
   spring: { stiffness: 260, damping: 9 },
 } as const;
 
-// UI text (14px and down). Past ~10° the letters crowd Galeria's narrow word
+// UI text (14px and down). Past ~10° the letters crowd the narrow word
 // space and read as jumbled, so small text gets more reach and lift instead.
 export const LEAN_SMALL = { reach: 2.2, lean: 9, lift: 0.18 } as const;
 

@@ -3,7 +3,7 @@
 import { hexFor } from '@/lib/guestbook/types';
 import type { Stamp } from '@/lib/guestbook/types';
 import { STAMP_DEFAULTS, type StampDesign } from '@/lib/guestbook/design';
-import { PIXEL, PIXEL_GAPS, SANS, SCRIPT_FONTS } from './stamp-fonts';
+import { SCRIPT_FONTS, STAMP_DISPLAY, STAMP_MONO } from './stamp-fonts';
 import { BengaliStamp } from './bengali-stamp';
 import { GlobeStamp, PassportStamp } from './stamp-styles';
 
@@ -154,13 +154,11 @@ export function GuestbookStamp({
             {stamp.hello}
           </textPath>
         </text>
-        {/* Place ring stays Latin, so it's always Geist Pixel — that keeps one
-            constant piece of brand type on every stamp regardless of script. */}
         <text
           fontSize={arcSize(stamp.place, 1, design.placeSize)}
           fontWeight={700}
           style={{
-            fontFamily: PIXEL_GAPS.test(stamp.place) ? SANS : PIXEL,
+            fontFamily: STAMP_DISPLAY,
             letterSpacing: '1.1px',
           }}
         >
@@ -177,7 +175,7 @@ export function GuestbookStamp({
           textAnchor="middle"
           fontSize={design.dateSize}
           fontWeight={700}
-          style={{ fontFamily: PIXEL, letterSpacing: '0.2px' }}
+          style={{ fontFamily: STAMP_MONO, letterSpacing: '0.2px' }}
         >
           {pressDate(stamp.at)}
         </text>

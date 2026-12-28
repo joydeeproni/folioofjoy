@@ -12,7 +12,7 @@ import { scrambleReveal } from '@/lib/scramble';
 // (swung, flipped, swiped), never as noise.
 //
 // Words animate, not letters: each word is one inline-block, which keeps the
-// face's kerning inside it (MC Delorme's caps need it) and wraps and justifies
+// face's kerning inside it and wraps and justifies
 // exactly like plain text. The links render from the first frame (typing
 // matches their letter boxes), so there's no layout shift when the intro ends.
 
@@ -232,7 +232,8 @@ export function QuoteWords({
 }) {
   const words = useMemo(() => toWords(segments), [segments]);
   const reduce = useReducedMotion();
-  const still = reduce || intro === 'none';
+  // Keep the server's initial markup until the loader reveals the quote.
+  const still = (play && reduce) || intro === 'none';
   const typing = intro === 'type' && !still;
 
   const m = INTROS[intro === 'none' || intro === 'type' ? 'rise' : intro];

@@ -22,7 +22,7 @@ export function FaqAccordion({
   return (
     <section id={id} className="scroll-mt-24 py-16 md:py-24">
       <Reveal>
-        <h2 className="mb-8 font-sans font-medium text-2xl md:text-3xl tracking-tight" style={{ color: FG }}>
+        <h2 className="mb-8 font-heading font-medium text-2xl md:text-3xl tracking-tight" style={{ color: FG }}>
           {heading}
         </h2>
       </Reveal>

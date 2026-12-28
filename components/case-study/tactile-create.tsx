@@ -17,7 +17,7 @@ import { JOY, DIANA, GUI } from './team';
 
 // Tactile Create ("Create Suite") — bespoke, Apple-TV-style scroll case study.
 // KEEPS the standard case-study chrome (header, right-rail index, sticky title);
-// only the IA / animation / components are new. Type is the site system (Galeria
+// only the IA / animation / components are new. Type is the site system (Type of Joy
 // `font-sans` + mono labels). Media + icons are PLACEHOLDER. Copy from Joy's
 // design; {/* ASK JOY */} marks lines to confirm/replace.
 
@@ -105,7 +105,7 @@ function SuiteShelf() {
   return (
     <section id={id('Creative Suite')} className="scroll-mt-24 py-16 md:py-24">
       <Reveal>
-        <h2 className="mb-8 font-sans font-medium text-2xl md:text-3xl tracking-tight" style={{ color: FG }}>Creative Suite</h2>
+        <h2 className="mb-8 font-heading font-medium text-2xl md:text-3xl tracking-tight" style={{ color: FG }}>Creative Suite</h2>
       </Reveal>
       <Reveal className={SHELF}>
         <div className={`flex gap-8 pb-4 md:gap-12 ${SHELF_PAD}`}>
@@ -117,7 +117,7 @@ function SuiteShelf() {
             >
               <img src={`${IMG}/${s.logo}`} alt="" width={64} height={64} className="mb-16 h-16 w-16 rounded-2xl object-cover" />
 
-              <h3 className="font-sans font-medium text-lg md:text-xl" style={{ color: FG }}>{s.name}</h3>
+              <h3 className="font-heading font-medium text-lg md:text-xl" style={{ color: FG }}>{s.name}</h3>
               <p className="mt-2 font-sans text-[15px] leading-relaxed" style={{ color: MUTED }}>{s.blurb}</p>
             </div>
           ))}
@@ -173,7 +173,7 @@ function FeatureCarousel({ onOpen }: { onOpen: (src: string) => void }) {
   return (
     <section id={id('Up close')} className="scroll-mt-24 py-16 md:py-24">
       <Reveal>
-        <h2 className="mb-8 font-sans font-medium text-2xl md:text-3xl tracking-tight" style={{ color: FG }}>A few moments, up close.</h2>
+        <h2 className="mb-8 font-heading font-medium text-2xl md:text-3xl tracking-tight" style={{ color: FG }}>A few moments, up close.</h2>
       </Reveal>
       <Reveal className={SHELF}>
         <div className={`flex snap-x snap-mandatory gap-4 pb-4 ${SHELF_PAD}`}>
@@ -242,7 +242,7 @@ export function TactileCreate() {
 
       <div className="mx-auto w-full max-w-5xl" style={{ color: FG }}>
         <header ref={headerRef} id={id('Overview')} className="scroll-mt-24 pt-24 pb-4 md:pt-16">
-          <h1 className="font-sans font-medium text-5xl md:text-7xl leading-[0.95] tracking-tight" style={{ color: FG }}>Create Suite</h1>
+          <h1 className="font-heading font-medium text-5xl md:text-7xl leading-[0.95] tracking-tight" style={{ color: FG }}>Create Suite</h1>
           <p className="mt-6 max-w-[58ch] font-sans text-lg md:text-xl leading-relaxed" style={{ color: 'rgba(237,234,224,0.72)' }}>
             All-in-one game conception workspace designed for cinematic video and image creation. It combines
             professional virtual camera controls, character consistency tools, and multi-model workspaces into a

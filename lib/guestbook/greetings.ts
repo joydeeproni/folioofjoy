@@ -5,21 +5,8 @@
 // Latin on the bottom ring so the country always reads, and `line` is the full
 // phrase used as the stamp's accessible label and hover title.
 //
-// FONT TIERS. Which font can actually set `hello` is a glyph-coverage fact, not
-// a preference, so each entry declares it. Measured from the shipped files:
-//
-//   'pixel'  Geist Pixel — 421 codepoints, Latin only. Covers every Latin
-//            greeting here except Vietnamese Ệ. This is the on-brand default.
-//   'sans'   Geist Sans — 728 codepoints: Latin + 100% Vietnamese + 52%
-//            Cyrillic. Verified to cover ПРИВЕТ / ПРИВІТ / ЗДРАВЕЙ / ЗДРАВО
-//            and XIN CHÀO, so Cyrillic and Vietnamese go here.
-//   everything else
-//            Neither Geist has a single glyph for Devanagari, Bengali, Sinhala,
-//            Han, Kana, Hangul, Thai, Hebrew or Arabic — and only 4% of Greek.
-//            Those tiers name a per-script system stack instead; see
-//            SCRIPT_FONTS in components/about/guestbook-stamp.tsx. The greeting
-//            renders in the visitor's platform face, which is the only way to
-//            show the original script at all.
+// Stored tier names map to Type of Joy or a native script stack in
+// components/about/stamp-fonts.tsx. Keep the keys stable for saved stamps.
 export type StampFont =
   | 'pixel'
   | 'sans'
@@ -42,7 +29,7 @@ export interface Greeting {
 }
 
 export const GREETINGS: Record<string, Greeting> = {
-  // ---- Scripts neither Geist covers: rendered via system stacks ----
+  // ---- Native script stacks ----
   IN: { hello: 'नमस्ते', place: 'INDIA', line: 'India se Namaste', font: 'devanagari' },
   NP: { hello: 'नमस्ते', place: 'NEPAL', line: 'Nepal bata namaste', font: 'devanagari' },
   BD: { hello: 'নমস্কার', place: 'BANGLADESH', line: 'Bangladesh theke nomoskar', font: 'bengali' },
@@ -61,14 +48,14 @@ export const GREETINGS: Record<string, Greeting> = {
   PK: { hello: 'سلام', place: 'PAKISTAN', line: 'پاکستان سے سلام', font: 'arabic' },
   GR: { hello: 'ΓΕΙΑ ΣΟΥ', place: 'ELLADA', line: 'Γεια σου από την Ελλάδα', font: 'greek' },
 
-  // ---- Cyrillic + Vietnamese: Geist Sans ----
+  // ---- Cyrillic + Vietnamese ----
   RU: { hello: 'ПРИВЕТ', place: 'ROSSIYA', line: 'Привет из России', font: 'sans' },
   UA: { hello: 'ПРИВІТ', place: 'UKRAINA', line: 'Привіт з України', font: 'sans' },
   BG: { hello: 'ЗДРАВЕЙ', place: 'BALGARIYA', line: 'Здравей от България', font: 'sans' },
   RS: { hello: 'ЗДРАВО', place: 'SRBIJA', line: 'Здраво из Србије', font: 'sans' },
   VN: { hello: 'XIN CHÀO', place: 'VIỆT NAM', line: 'Xin chào từ Việt Nam', font: 'sans' },
 
-  // ---- Latin: Geist Pixel ----
+  // ---- Latin ----
   DK: { hello: 'HEJ', place: 'DANMARK', line: 'Hej fra Danmark', font: 'pixel' },
   SE: { hello: 'HEJ', place: 'SVERIGE', line: 'Hej från Sverige', font: 'pixel' },
   NO: { hello: 'HEI', place: 'NORGE', line: 'Hei fra Norge', font: 'pixel' },

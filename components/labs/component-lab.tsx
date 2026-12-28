@@ -74,7 +74,7 @@ export function ComponentLab() {
               <p className="lab-meta">Local only · not reachable in production</p>
               <h1 className="lab-title">Component lab</h1>
               <p className="lab-copy">
-                The JdS System on Base UI, set in Galeria and Praktikal. Import from{' '}
+                The JdS System on Base UI, set in Type of Joy. Import from{' '}
                 <code className="lab-code">@/components/graphical</code> and wrap the page in{' '}
                 <code className="lab-code">LabShell</code>.
               </p>

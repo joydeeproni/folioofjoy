@@ -2,8 +2,8 @@ import { BRAND, BRAND_ORDER, type BrandColor } from '@/lib/brand';
 import type { StampFont } from './greetings';
 
 // The stamp designs. 'postal' is the original ring stamp; 'passport' and
-// 'globe' come from the Tactile Create V3 Figma (node 451:6770) and are built on
-// Google Sans Flex's wdth axis plus the shared continents mask. 'bengali' is the
+// 'globe' come from the Tactile Create V3 Figma (node 451:6770) and share
+// the continents mask. 'bengali' is the
 // per-country pixel stamp from vendor/bengali-pixel-stamps, and the only one new
 // presses get — the other three stay so stamps already in the book still render.
 export type StampStyle = 'postal' | 'passport' | 'globe' | 'bengali';

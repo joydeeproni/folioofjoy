@@ -14,7 +14,7 @@ const RULE = 'rgba(237,234,224,0.15)'
 
 function H2({ children }: { children: string }) {
   return (
-    <h2 id={slugify(children)} className="font-sans font-medium text-2xl md:text-3xl tracking-tight mt-16 mb-5 scroll-mt-24">
+    <h2 id={slugify(children)} className="font-heading font-medium text-2xl md:text-3xl tracking-tight mt-16 mb-5 scroll-mt-24">
       {children}
     </h2>
   )
@@ -72,7 +72,7 @@ export function DesigningForLowLiteracy() {
       {/* Header */}
       <div className="flex items-start gap-4">
         <span className="font-pixel text-base mt-3" style={{ opacity: 0.5 }}>02</span>
-        <h1 className="font-sans font-medium text-5xl md:text-7xl leading-[0.95] tracking-tight">Designing For Low Literacy</h1>
+        <h1 className="font-heading font-medium text-5xl md:text-7xl leading-[0.95] tracking-tight">Designing For Low Literacy</h1>
       </div>
 
       <p className="mt-8 font-sans text-xl md:text-2xl leading-snug" style={{ color: FG }}>
@@ -223,7 +223,7 @@ export function DesigningForLowLiteracy() {
 
       <H2>Our approach</H2>
       <P>We had two big problems to solve.</P>
-      <h3 id={slugify('1. Trust')} className="font-sans font-medium text-xl mt-8 mb-3 scroll-mt-24" style={{ color: FG }}>1. Trust</h3>
+      <h3 id={slugify('1. Trust')} className="font-heading font-medium text-xl mt-8 mb-3 scroll-mt-24" style={{ color: FG }}>1. Trust</h3>
       <P>
         Before users would put financial information into the app, they had to believe the app was safe, useful,
         and not some new way for the universe to scam them.
@@ -237,7 +237,7 @@ export function DesigningForLowLiteracy() {
         Trust for this audience does not come from a polished screen saying “100% secure.” It comes from a person
         they know saying, “I used this. It is okay.” Very advanced technology. Human beings.
       </P>
-      <h3 id={slugify('2. Habit')} className="font-sans font-medium text-xl mt-8 mb-3 scroll-mt-24" style={{ color: FG }}>2. Habit</h3>
+      <h3 id={slugify('2. Habit')} className="font-heading font-medium text-xl mt-8 mb-3 scroll-mt-24" style={{ color: FG }}>2. Habit</h3>
       <P>Once trust started forming, the next problem was habit.</P>
       <P>Could we make transaction entry feel natural enough that people would actually do it?</P>
       <P>
