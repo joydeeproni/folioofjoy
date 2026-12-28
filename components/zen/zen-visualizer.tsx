@@ -69,7 +69,7 @@ function drawMark(ctx: CanvasRenderingContext2D, shape: string, cx: number, cy: 
       // per position (hashed on centre) so cells don't flicker between digits.
       const fs = len * 1.25;
       if (fs < 4) return;
-      ctx.font = `${fs}px ui-monospace, "SFMono-Regular", Menlo, monospace`;
+      ctx.font = `${fs}px "Type of Joy Mono", monospace`;
       ctx.fillText(hash2(cx, cy) > 0.5 ? '1' : '0', cx, cy);
       break;
     }

@@ -22,7 +22,6 @@
   line-height: var(--line-s);
   letter-spacing: var(--letter-spacing-s);
   text-wrap: pretty;
-  /* Galeria ships no 600; render the nearest real face instead of a faux bold. */
   font-synthesis-weight: none;
   padding: var(--space-xl) var(--space-m) var(--space-xxl);
 }
@@ -132,7 +131,7 @@
   padding: var(--space-l) var(--space-m);
   background: var(--background);
   color: var(--foreground);
-  font-family: 'Galeria', sans-serif;
+  font-family: var(--font-body);
   font-weight: 500;
   line-height: 1.05;
   letter-spacing: -0.02em;

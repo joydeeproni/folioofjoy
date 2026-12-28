@@ -23,8 +23,7 @@ function Row({ e }: { e: BoardEntry }) {
       <span className="font-mono text-[11px] text-white/35">{e.rank}</span>
       <span className="text-xs">{flagEmoji(e.country)}</span>
       <span className="truncate">{e.name}</span>
-      {/* Praktikal sits high on its line box; nudge it onto the names' baseline. */}
-      <span className="translate-y-[3px] font-mono text-base leading-none tabular-nums">{e.score}</span>
+      <span className="font-mono text-base leading-none tabular-nums">{e.score}</span>
     </li>
   );
 }

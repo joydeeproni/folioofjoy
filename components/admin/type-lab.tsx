@@ -28,7 +28,7 @@ import { LEAN_DEFAULTS, LeanText } from '@/components/lean-text';
 // The alternatives to text scramble. Scramble reads as a machine decoding;
 // these lean on the three things that read as joy instead: physics (springs
 // that overshoot and settle), response (text that notices the cursor) and
-// surprise. Each specimen sits on the public site's canvas in Galeria, so it's
+// surprise. Each specimen sits on the public site's canvas in Type of Joy Text, so it's
 // judged as it would ship.
 
 type Feel = { bounce: number; duration: number; stagger: number; size: number };

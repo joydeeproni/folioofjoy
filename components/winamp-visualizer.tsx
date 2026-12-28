@@ -65,7 +65,7 @@ export function WinampVisualizer({
       if (!analyser) {
         if (showChrome) {
           ctx.fillStyle = 'rgba(0,255,102,0.45)';
-          ctx.font = '9px monospace';
+          ctx.font = '9px "Type of Joy Mono", monospace';
           ctx.fillText('· · · awaiting signal · · ·', 14, H / 2);
         }
         rafRef.current = requestAnimationFrame(drawFrame);

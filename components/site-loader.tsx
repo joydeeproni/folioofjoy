@@ -21,7 +21,12 @@ import { TUBE_DEFAULTS } from '@/components/loader-lab/neon-tube';
 const PALETTE = LOADER_PALETTES.ice.palette;
 // The faces the first screen is set in. Loading them explicitly means the reveal
 // can't beat them, whatever order the browser discovers them in.
-const FONTS = ['400 1em Galeria', '500 1em Galeria', '400 1em "Geist Pixel"', '400 1em "Labor Union"'];
+const FONTS = [
+  '400 1em "Type of Joy Text"',
+  '500 1em "Type of Joy Display"',
+  '400 1em "Type of Joy Mono"',
+  '900 1em "Type of Joy Chunky"',
+];
 // Let the tube finish its one pass before the exit: it starts 0.15s into the loop.
 const TUBE_AT = 0.15;
 const MIN_LOOP_MS = (TUBE_AT + TUBE_DEFAULTS.duration) * 1000 + 100;

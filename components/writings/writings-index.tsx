@@ -98,7 +98,7 @@ function Row({
 
   const titleSpan = (
     <span
-      className={`inline-flex items-center gap-2 font-sans text-4xl md:text-6xl tracking-tight ${disabled ? 'font-light opacity-20' : ''} ${href ? 'transition-colors group-hover:text-[#2CA152]' : ''}`}
+      className={`inline-flex items-center gap-2 font-heading text-4xl md:text-6xl tracking-tight ${disabled ? 'font-light opacity-20' : ''} ${href ? 'transition-colors group-hover:text-[#2CA152]' : ''}`}
     >
       {href ? <LeanText text={title} /> : title}
       {external && href && (

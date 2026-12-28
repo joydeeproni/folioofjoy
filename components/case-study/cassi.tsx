@@ -211,7 +211,7 @@ export function Cassi() {
 
       <div className="mx-auto w-full max-w-5xl" style={{ color: FG }}>
         <header ref={headerRef} id={id('Overview')} className="scroll-mt-24 pt-24 pb-4 md:pt-16">
-          <h1 className="font-sans font-medium text-5xl md:text-7xl leading-[0.95] tracking-tight" style={{ color: FG }}>
+          <h1 className="font-heading font-medium text-5xl md:text-7xl leading-[0.95] tracking-tight" style={{ color: FG }}>
             Cassi
           </h1>
           <CaseCredits
@@ -250,7 +250,7 @@ export function Cassi() {
 
         {/* PLACEHOLDER COPY — heading ~6 words, paragraph ~30 words. */}
         <section id={id('In motion')} className="scroll-mt-24 pt-16 md:pt-24">
-          <h2 className="mb-4 font-sans font-medium text-2xl md:text-3xl tracking-tight" style={{ color: FG }}>
+          <h2 className="mb-4 font-heading font-medium text-2xl md:text-3xl tracking-tight" style={{ color: FG }}>
             Every screen, not just the good ones.
           </h2>
           <p className="max-w-[60ch] font-sans text-lg leading-relaxed" style={{ color: MUTED }}>

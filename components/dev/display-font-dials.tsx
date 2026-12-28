@@ -8,15 +8,15 @@ import { useDialKit } from 'dialkit';
 // Writes CSS vars onto <html>; the matching rules live in app/globals.css.
 // Heading-face variants (headings only; see .display-heading in globals.css).
 const FACES = {
-  'Geist Pixel': 'pixel',
-  'Geist Serif': 'serif',
-  'Cabinet Grotesk': 'cabinet',
-  'MC Delorme': 'delorme',
+  'Type of Joy Display': 'display',
+  'Type of Joy Chunky': 'chunky',
+  'Type of Joy Text': 'text',
+  'Type of Joy Mono': 'mono',
 } as const;
 
 export function DisplayFontDials() {
   const d = useDialKit('Display font · everywhere', {
-    face: { type: 'select' as const, options: Object.keys(FACES), default: 'MC Delorme' },
+    face: { type: 'select' as const, options: Object.keys(FACES), default: 'Type of Joy Display' },
     tracking: [0, -0.15, 0.3, 0.005], // em
     wordSpacing: [0, -0.4, 1, 0.01], // em
     kerning: { type: 'select' as const, options: ['auto', 'normal', 'none'], default: 'auto' },
@@ -32,9 +32,9 @@ export function DisplayFontDials() {
   };
 
   useEffect(() => {
-    // MC Delorme is the CSS default, so it needs no attribute.
-    const face = FACES[d.face] ?? 'delorme';
-    if (face === 'delorme') document.documentElement.removeAttribute('data-heading-face');
+    // Type of Joy Display is the CSS default, so it needs no attribute.
+    const face = FACES[d.face] ?? 'display';
+    if (face === 'display') document.documentElement.removeAttribute('data-heading-face');
     else document.documentElement.setAttribute('data-heading-face', face);
   }, [d.face]);
 

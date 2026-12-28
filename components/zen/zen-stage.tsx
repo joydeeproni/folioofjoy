@@ -234,7 +234,7 @@ export function ZenStage() {
               <li className="animate-row-in" style={{ animationDelay: '0ms' }}>
                 <button onClick={playSongs} className="group flex w-full items-baseline gap-6 py-8 text-left">
                   <span className="shrink-0 font-pixel text-sm" style={{ opacity: 0.5 }}>01</span>
-                  <span className="font-sans text-4xl md:text-6xl tracking-tight transition-opacity group-hover:opacity-70">My Playlist</span>
+                  <span className="font-heading text-4xl md:text-6xl tracking-tight transition-opacity group-hover:opacity-70">My Playlist</span>
                 </button>
               </li>
 
@@ -242,7 +242,7 @@ export function ZenStage() {
               <li className="animate-row-in" style={{ animationDelay: '45ms' }}>
                 <label className="group flex w-full items-baseline gap-6 py-8 cursor-pointer">
                   <span className="shrink-0 font-pixel text-sm" style={{ opacity: 0.5 }}>02</span>
-                  <span className="font-sans text-4xl md:text-6xl tracking-tight transition-opacity group-hover:opacity-70">Pick Your Own</span>
+                  <span className="font-heading text-4xl md:text-6xl tracking-tight transition-opacity group-hover:opacity-70">Pick Your Own</span>
                   <input type="file" accept="audio/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) playFile(f); }} />
                 </label>
               </li>
@@ -251,7 +251,7 @@ export function ZenStage() {
               <li className="animate-row-in" style={{ animationDelay: '90ms' }}>
                 <button onClick={() => { setAlbumUrl(null); playElement(RADIO[0].url, `Radio · ${RADIO[0].name}`); }} className="group flex w-full items-baseline gap-6 py-8 text-left">
                   <span className="shrink-0 font-pixel text-sm" style={{ opacity: 0.5 }}>03</span>
-                  <span className="font-sans text-4xl md:text-6xl tracking-tight transition-opacity group-hover:opacity-70">Lo-Fi World Radio</span>
+                  <span className="font-heading text-4xl md:text-6xl tracking-tight transition-opacity group-hover:opacity-70">Lo-Fi World Radio</span>
                 </button>
               </li>
             </ul>

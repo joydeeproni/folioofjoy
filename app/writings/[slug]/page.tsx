@@ -28,7 +28,7 @@ export default async function WritingPost({ params }: { params: Promise<{ slug: 
         <div className="max-w-5xl mx-auto pt-24">
           <div className="flex items-start gap-4">
             {overlay.number && <span className="font-pixel text-base mt-3" style={{ opacity: 0.5 }}>{overlay.number}</span>}
-            <h1 className="font-sans font-medium text-6xl md:text-8xl leading-[0.95] tracking-tight">{overlay.title}</h1>
+            <h1 className="font-heading font-medium text-6xl md:text-8xl leading-[0.95] tracking-tight">{overlay.title}</h1>
           </div>
           {overlay.heroImage && <img src={overlay.heroImage} alt="" className="w-full mt-12 rounded-lg" />}
           <hr className="my-12 border-0 border-t" style={{ borderColor: RULE }} />
@@ -44,7 +44,7 @@ export default async function WritingPost({ params }: { params: Promise<{ slug: 
               </div>
             </aside>
             <article className="max-w-[66ch]">
-              {overlay.subhead && <h2 className="font-sans font-medium text-3xl mb-6 tracking-tight">{overlay.subhead}</h2>}
+              {overlay.subhead && <h2 className="font-heading font-medium text-3xl mb-6 tracking-tight">{overlay.subhead}</h2>}
               <ArticleMarkdown source={overlay.body} />
             </article>
             <aside>
@@ -85,7 +85,7 @@ export default async function WritingPost({ params }: { params: Promise<{ slug: 
         {/* Big display title + pixel number */}
         <div className="flex items-start gap-4">
           <span className="font-pixel text-base mt-3" style={{ opacity: 0.5 }}>{post.number}</span>
-          <h1 className="font-sans font-medium text-6xl md:text-8xl leading-[0.95] tracking-tight">{post.title}</h1>
+          <h1 className="font-heading font-medium text-6xl md:text-8xl leading-[0.95] tracking-tight">{post.title}</h1>
         </div>
 
         {post.heroImage && (
@@ -112,7 +112,7 @@ export default async function WritingPost({ params }: { params: Promise<{ slug: 
 
           {/* Center — body */}
           <article className="max-w-[66ch]">
-            <h2 className="font-sans font-medium text-3xl mb-6 tracking-tight">{post.subhead}</h2>
+            <h2 className="font-heading font-medium text-3xl mb-6 tracking-tight">{post.subhead}</h2>
             {post.body.map((para, i) => (
               <p
                 key={i}

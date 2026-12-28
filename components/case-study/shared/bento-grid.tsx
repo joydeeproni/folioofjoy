@@ -34,7 +34,7 @@ export function BentoGrid({
   return (
     <section id={id} className="scroll-mt-24 py-16 md:py-24">
       <Reveal>
-        <h2 className="mb-4 font-sans font-medium text-2xl md:text-3xl tracking-tight" style={{ color: FG }}>
+        <h2 className="mb-4 font-heading font-medium text-2xl md:text-3xl tracking-tight" style={{ color: FG }}>
           {heading}
         </h2>
         {blurb && (
@@ -63,7 +63,7 @@ export function BentoGrid({
               />
             </button>
             <div className="px-5 pb-6 pt-5 md:px-6">
-              <h3 className="font-sans font-medium text-lg" style={{ color: FG }}>
+              <h3 className="font-heading font-medium text-lg" style={{ color: FG }}>
                 {t.title}
               </h3>
               <p className="mt-2 font-sans text-[15px] leading-relaxed" style={{ color: MUTED }}>

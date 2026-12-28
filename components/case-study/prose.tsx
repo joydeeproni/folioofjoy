@@ -17,7 +17,7 @@ export function Eyebrow({ children }: { children: ReactNode }) {
 
 export function H2({ children }: { children: ReactNode }) {
   return (
-    <h2 className="font-sans font-medium text-2xl md:text-3xl tracking-tight mb-4 text-balance" style={{ color: FG }}>
+    <h2 className="font-heading font-medium text-2xl md:text-3xl tracking-tight mb-4 text-balance" style={{ color: FG }}>
       {children}
     </h2>
   );
