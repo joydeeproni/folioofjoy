@@ -1,9 +1,14 @@
-# Type of Joy 0.970
+# Type of Joy 1.000 release candidate
 
-Text 0.970 redraws the lowercase w as a single outline with more open
-joins for small labels. Its advance and spacing are unchanged.
-Display 0.960 aligns the inner tips of s with c and the lower tip of e
-across the weight range. Mono and Chunky remain at 0.950.
+Text, Display, Mono and Chunky now cover the Google Fonts Latin Core set:
+accented letters, Æ Ø Œ ß Ð Þ and their relatives, currency, punctuation,
+symbols and combining accents. The letters, figures and punctuation of 0.970
+are unchanged, and the build checks that on every run. The eight studies
+stay as they were.
+
+In 0.970, Text redrew the lowercase w as a single outline with more open
+joins for small labels, and Display aligned the inner tips of s with c and
+the lower tip of e across the weight range.
 
 The lowercase s has rounder turns, a flatter middle stroke and angled ends.
 The heavier cuts of Text and Display have a narrower s. Mono keeps its
@@ -94,27 +99,67 @@ apply to the main families and Chunky studies unless marked otherwise.
 Choose one set per letter. Try “Service is joy”, “Illustration” and “June”.
 In Mono, the standard j adds a flag, and the r has a longer shoulder and foot.
 
+## Languages and accents
+
+Text, Display and Chunky have 499 glyphs for 375 characters. Mono has 504
+glyphs for 373 characters. Every glyph name in the Google Fonts Latin Core
+list is present in all four. Beyond that list they add ₹, ʻ, a dotted circle
+and the extra accented letters of Esperanto, Welsh, Guaraní, Latin with
+breves, pinyin and others. Text, Display and Chunky also have Ĳ and ĳ.
+
+- Accents are separate marks placed by anchors, so a combining accent typed
+  after any letter sits where the built-in accented letter has it. A second
+  accent stacks on the first.
+- Capitals and tall letters take a flatter set of accents automatically.
+- i and j lose their dot under an accent.
+- Catalan l·l and L·L use a tighter dot. Romanian and Moldovan Ş and ş use
+  the comma form. Turkish, Azerbaijani, Crimean Tatar, Kazakh and Tatar keep
+  the dot on i.
+- Every stylistic set also changes the accented forms of its letter.
+- Accented letters share the kerning of their base letter. Pairs where an
+  accent would touch its neighbour have their own value. Mono has no kerning.
+
+The eight studies still cover the 95 printable ASCII characters, a
+nonbreaking space, curly quotes, en and em dashes, an ellipsis, a bullet and
+a minus sign.
+
 ## Build
 
-Run `uv run type-of-joy/build.py` from the repository root with Node.js and uv
-installed. The script runs the drawing code in `toj.mjs`, converts corresponding
-curves together and compiles the masters with FontTools. Text, Display and
-Mono use seven masters at 100-unit intervals from 300 to 900. Chunky and
-the studies use 300, 400, 650 and 900. The build checks the resulting files.
-Each family has one variable TTF and one
-WOFF2 in `.context/type-of-joy/fonts/`. The weight axis runs from 300 to 900
-and defaults to 400. No font files are needed as inputs.
+Install Node.js and uv, then run from the repository root:
 
-Pass `--studies` for Circle and Mix or `--first` for Compact, Blend and Round.
+| Command | Result |
+| --- | --- |
+| `uv run type-of-joy/build.py` | Proof TTF and WOFF2 of the four families in `.context/type-of-joy/proof/` |
+| `uv run type-of-joy/build.py --check` | The same, then a comparison with the 0.970 files in `.context/type-of-joy/baseline/` |
+| `uv run type-of-joy/build.py --sources` | The same, and rewrites the UFO masters and designspaces in `sources/` |
+| `uv run type-of-joy/build.py --release` | Rewrites `sources/`, builds them with gftools into `.context/type-of-joy/release/fonts/` and compares the result with the proofs |
+| `--studies`, `--first`, `--chunky` | Circle and Mix, Compact, Blend and Round, or the three Chunky studies, in `.context/type-of-joy/fonts/` |
+| `--only Text` | One family |
+
+`toj.mjs` draws every glyph. `build.py` turns the drawings into UFO masters
+and a designspace per family and compiles them with ufo2ft. Text, Display and
+Mono use seven masters at 100-unit intervals from 300 to 900. Chunky and the
+studies use 300, 400, 650 and 900. The weight axis runs from 300 to 900 and
+defaults to 400. No font files are needed as inputs.
+
+The `--check` comparison covers every outline and advance of 0.970 at each
+master and six weights in between, every pair of ASCII and punctuation
+characters, and every OpenType alternate. It stops the build on any change.
+
+`sources/` is generated. Change `toj.mjs` or `build.py`, then run
+`--sources` or `--release`. Do not edit the UFOs by hand. The same folder can
+be built without this repository's script:
+
+```sh
+cd type-of-joy/sources
+gftools builder config.yaml
+```
+
+That writes `type-of-joy/fonts/`, which git ignores.
 
 ## Release status
 
-These files are a pre-release proof. The project has no open-source license yet.
-See the [Google Fonts plan](GOOGLE-FONTS.md) for coverage, licensing and release tasks.
-
-## Coverage
-
-All 12 fonts include the 95 printable ASCII characters, a nonbreaking space,
-curly quotes, en and em dashes, an ellipsis, a bullet and a minus sign.
-Accented letters and other characters need a fallback. These are design
-proofs with preliminary kerning and unhinted outlines.
+Version 1.000 is a release candidate. It has not been published or submitted.
+`OFL.txt` holds the SIL Open Font License with a proposed copyright line that
+Joy still has to confirm. See the [Google Fonts plan](GOOGLE-FONTS.md) for the
+checks that pass and the steps only Joy can take.

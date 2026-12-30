@@ -1,0 +1,7 @@
+# build.py declares these itself when run with uv. This list is for other setups.
+fonttools==4.69.1
+brotli==1.2.0
+ufo2ft==3.11.0
+ufoLib2==0.19.1
+uharfbuzz==0.57.0
+gftools==0.10.11

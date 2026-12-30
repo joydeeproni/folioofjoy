@@ -1,95 +1,129 @@
 # Type of Joy · Google Fonts release plan
 
-**0.930 is an installable proof.** You can open-source the project independently
-of Google's review. The family has no public license yet. No submission has been
-made. Keep the personal preview page and its interface assets out of the public
-source repository.
+**1.000 is a release candidate.** Text, Display, Mono and Chunky cover the
+Google Fonts Latin Core set, build from checked-in sources and pass the Google
+Fonts checks with no failures. Nothing has been published or submitted. The
+steps in section 4 need Joy.
 
-## 1. Decide what to release
+**On hold since 2026-12-30.** Joy is testing the fonts and will send
+improvements. Do not submit until Joy says so. The Bangla draft
+(`bangla*.mjs`, `bangla_build.py`) is parked and is not part of this release.
 
-- Confirm the designer credit, copyright holders and permission to release each
-  contribution. Review the design for originality and check “Type of Joy” with
-  [Namecheck](https://namecheck.fontdata.com/) and a web search. The name
-  and rights have not been cleared.
-- Google expects the [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/)
-  for the whole family, including related styles now and in the future.
-  That includes Text, Display, Mono and Chunky. Plan for the studies as
-  well. Avoid Reserved Font Names and a separate proprietary edition.
-  See [Google's onboarding requirements](https://github.com/googlefonts/googlefonts.github.io/blob/main/gf-guide/onboarding.md).
-- Once the rights holders agree, include the official license with a confirmed
-  copyright line in `OFL.txt`. Add matching credits and license information
-  to the fonts and distribute the license with releases. Follow the
-  [license file guide](https://github.com/googlefonts/googlefonts.github.io/blob/main/gf-guide/license-file.md).
-  All copyright holders must complete the [Google CLA](https://cla.developers.google.com/)
-  for Google Fonts.
+Keep the personal preview page and its interface assets out of the public
+source repository. The eight studies are not part of this release.
 
-## 2. Open the sources
+## 1. What is ready
 
-Create a dedicated, maintained public GitHub repository using the
-[Google Fonts project template](https://github.com/googlefonts/googlefonts-project-template).
-Include `toj.mjs`, `build.py`, build instructions, specimen images, credits and
-the license. Keep the originals editable. The current build goes straight
-from JavaScript drawings through Python to variable TTF and WOFF2.
+| Item | State |
+| --- | --- |
+| Character set | All 324 glyph names of the [Latin Core list](https://github.com/googlefonts/glyphsets/blob/main/data/results/txt/nice-names/GF_Latin_Core.txt) in every master of all four families. Text, Display and Chunky: 499 glyphs, 375 characters. Mono: 504 glyphs, 373 characters. |
+| Accents | Combining marks with `mark` and `mkmk` anchors, flatter accents for capitals, dotless i and j under an accent (`ccmp`), Catalan, Romanian, Moldovan and Turkic forms (`locl`). |
+| Kerning | Accented letters share their base letter's pairs. Pairs where an accent would touch get their own value. |
+| 0.970 design | Unchanged. `build.py --check` compares every outline, advance, ASCII pair and alternate with the 0.970 files and passes for all four. |
+| Sources | `sources/` holds 25 UFO masters, four `.designspace` files and `config.yaml` for gftools-builder, all written by `build.py` from `toj.mjs`. |
+| Release build | `build.py --release` builds the sources with gftools and confirms the outlines, variations, advances, encoding, layout, names, instances and line metrics match the direct build. Files are named `fonts/variable/TypeofJoyText[wght].ttf` and so on. |
+| Names and credits | Version 1.000, designer, manufacturer, URLs, copyright and OFL license fields are in the name table. |
+| Line metrics | Ascender 900, descender −300, line gap 0 in `hhea` and `OS/2`, with `USE_TYPO_METRICS` set. Nothing is taller than 900 or lower than −300. |
+| Instances | Light, Regular, Medium, SemiBold, Bold, ExtraBold and Black in `fvar`, with matching `STAT` values. Regular links to Bold. |
+| License files | `OFL.txt` with a proposed copyright line, `AUTHORS.txt`, `CONTRIBUTORS.txt`. |
+| Description | `documentation/DESCRIPTION.en_us.html`, a draft. |
 
-For this custom format, [Google asks for a conversion script and checked-in UFO sources](https://github.com/googlefonts/googlefonts.github.io/blob/main/gf-guide/onboarding.md).
-Export each master as a UFO, an editable font source format. Add a
-`.designspace` describing the weight axis and masters. Rebuild with
-[fontmake](https://github.com/googlefonts/fontmake) and compare the outlines,
-spacing, kerning and alternate letters to these proofs. That export step
-is still needed.
+The source folder is large: about 12,700 small files and 14.5 MB of text,
+because each UFO stores one file per glyph and coordinates are kept at full
+precision. Rounding them changes a few 0.970 outlines.
 
-## 3. Complete the character set and test
+## 2. Quality checks
 
-All 12 designs cover **105 of 319 encoded characters** in the
-[Latin Core list used for this audit](https://github.com/googlefonts/glyphsets/blob/0ac0e515473e39247683ed473fd74728671e2364/data/results/txt/prod-names/GF_Latin_Core.txt).
-The source download includes the 214 missing characters in
-`qa/missing-latin-core.csv`. Start with accent marks and their placement, then
-build accented letters and complete the remaining letters, symbols and
-punctuation. Check the unencoded forms separately, including the Catalan
-middle dots, alternate caron and Turkish i. Test accented strings, punctuation
-and line spacing across weights. Verify Mono's fixed pitch.
+Fontspector 1.9.3, Google Fonts profile, network checks off, run on the files
+built by gftools. Reports are in `.context/type-of-joy/qa/`.
 
-The four main TTFs were checked separately with Fontspector 1.9.3 using the
-Google Fonts profile with network checks disabled. See `qa/` in the source
-download for the reports.
-
-| Family | Pass | Fail | Warn | Skip | Info |
+| Family | Pass | Fail | Warn | Info | Skip |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Text | 116 | 5 | 14 | 70 | 6 |
-| Display | 117 | 5 | 14 | 70 | 5 |
-| Mono | 115 | 5 | 14 | 72 | 5 |
-| Chunky | 116 | 5 | 14 | 70 | 6 |
+| Text | 130 | 0 | 8 | 8 | 61 |
+| Display | 130 | 0 | 8 | 8 | 61 |
+| Mono | 128 | 0 | 8 | 8 | 63 |
+| Chunky | 130 | 0 | 8 | 8 | 61 |
 
-Each report flags missing Latin Core coverage, missing code page declarations,
-missing designer credit and two version checks. Calculate code pages after
-coverage is complete. Add verified credits and reserve version 1.000 for the
-first finished release. Review all warnings. Rerun the full
-[Google Fonts quality checks](https://github.com/googlefonts/googlefonts.github.io/blob/main/gf-guide/qa.md)
-with network access on the release repository for each family.
+Most skipped checks need the `METADATA.pb` file that Google's onboarding
+tools write, network access, or static fonts.
 
 ```sh
-fontspector --profile googlefonts 'fonts/variable/TypeofJoyText[wght].ttf'
+fontspector --profile googlefonts --skip-network 'fonts/variable/TypeofJoyText[wght].ttf'
 ```
 
-## 4. Request review
+### Warnings that remain
 
-Publish a tagged release and open an [Add Font issue](https://github.com/google/fonts/issues/new?template=1_add-font.md&title=Add%20Type%20of%20Joy)
-with the repository link, final app menu names, a short description and a
-specimen image. Check only verified items in the
-[submission checklist](https://github.com/google/fonts/blob/main/.github/ISSUE_TEMPLATE/1_add-font.md).
-Disclose AI involvement and respond to reviewer feedback. Acceptance is
-subject to Google's review.
+| Check | Families | Reason |
+| --- | --- | --- |
+| `contour_count` | All | The a alternate, 7, semicolon, curly quotes and comma accents are built from overlapping shapes, as are i, l and r in Mono. The overlap flag is set on each. |
+| `shape_languages` | All | Nine rarely used letters are not drawn: Ŋ ŋ ſ Ʒ ʒ Ǯ ǯ Ǥ ǥ. They are listed as auxiliary for Norwegian, Finnish, German and French. Mono also leaves out Ĳ and ĳ, which do not fit one cell at full weight. |
+| `metadata/unreachable_subsetting` | All | Nine accents from the Latin Core list are outside Google's `latin` and `latin-ext` subsets. Nothing in the font needs to change. |
+| `vendor_id` | All | `JOYS` is not registered with Microsoft. See section 4. |
+| `mandatory_avar_table` | All | The weight axis is linear, so no `avar` table is needed. |
+| `math_signs_width` | Text, Display, Chunky | < > and − are narrower or wider than + and =. These are 0.970 shapes and were left as approved. |
+| `outline_alignment_miss` | Text, Display, Chunky | A heuristic. It reports points within a few units of a guide line on the asterisk, degree, ß, a, æ, ť and two accents. They are intended overshoots and accent positions. |
+| `overlapping_path_segments` | All | M, N, W and w are built from strokes that share an edge, and ™ and the accented forms inherit that. These are 0.970 shapes. They render correctly. |
+| `GDEF_spacing_marks` | Mono | Combining accents are 620 units wide like every other Mono glyph, so the font stays strictly fixed-pitch. Text engines place them from their anchors. |
+| `opentype/monospace` | Mono | The compiler stores the shared advance once. The specification recommends storing it three times. |
+
+Rerun the checks with network access on the public repository before
+submitting. That run sends the family name to Google's services, so it was
+left for Joy.
+
+## 3. Design notes for Joy
+
+These came up while reviewing renders. None was changed, because the 0.970
+letters are approved.
+
+- Chunky Light and Regular: K, k and w look heavier than H, E, h and v.
+- ẞ is a simple form based on ß. A wider capital form is an option.
+- Chunky Black has little room inside €, ¥, ₹ and ẞ.
+
+## 4. What only Joy can do
+
+1. **Confirm the license.** Google expects the [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/)
+   for the whole family, including styles added later. Avoid a Reserved Font
+   Name and a separate proprietary edition.
+2. **Confirm the copyright line** in `OFL.txt` and `build.py`:
+   `Copyright 2026 The Type of Joy Project Authors (https://github.com/joydeeproni/type-of-joy)`.
+   The URL must be the public repository. Rebuild if it changes.
+3. **Confirm the credits.** The fonts name Joydeep Sengupta as designer and
+   manufacturer with `https://www.joydeeproni.com`. `AUTHORS.txt` and
+   `CONTRIBUTORS.txt` list the name without an email address. Add one if you
+   want it public.
+4. **Check the name.** Search “Type of Joy” on [Namecheck](https://namecheck.fontdata.com/)
+   and the web. The name and rights have not been cleared.
+5. **Decide the vendor ID.** Register `JOYS` with [Microsoft](https://learn.microsoft.com/typography/vendors/register),
+   or choose another four-character code and change it in `build.py`.
+6. **Create the public repository** from the [Google Fonts project template](https://github.com/googlefonts/googlefonts-project-template)
+   with the contents of this folder: `toj.mjs`, `build.py`, `sources/`,
+   `OFL.txt`, `AUTHORS.txt`, `CONTRIBUTORS.txt`, `documentation/`,
+   `requirements.txt` and `README.md`. Add specimen images. Font files are
+   built by the repository, not stored in it.
+7. **Sign the [Google CLA](https://cla.developers.google.com/).** Every
+   copyright holder must.
+8. **Publish a tagged 1.000 release**, then open an [Add Font issue](https://github.com/google/fonts/issues/new?template=1_add-font.md&title=Add%20Type%20of%20Joy)
+   with the repository link, the four menu names, the description and a
+   specimen image. Tick only verified items in the
+   [submission checklist](https://github.com/google/fonts/blob/main/.github/ISSUE_TEMPLATE/1_add-font.md).
+9. **Disclose AI involvement** in that issue and answer reviewer feedback.
+   Acceptance is subject to Google's review.
 
 **Draft description**
 
-Type of Joy is a geometric grotesk family for reading, interfaces, code and
-headlines. Its four variable designs share a slashed zero and crossed seven,
-with a wide Chunky cut for short titles.
+Type of Joy is a geometric grotesk in four variable families: Text for reading
+and interfaces, Display for headlines, Mono for code and tables, and Chunky,
+a wide heavy cut for short titles. They share a slashed zero, a crossed seven
+and round dots, and cover the Google Fonts Latin Core set.
 
 **Draft AI disclosure for Joy to review**
 
 Joy directed the design and selected and refined letterforms through
-successive proofs. OpenAI Codex generated and revised the procedural outlines,
-font-building code and previews in response to that direction. Grain and
+successive proofs. OpenAI Codex generated and revised the procedural outlines
+of the letters, figures and punctuation, the first font-building code and the
+previews in response to that direction. Anthropic's Claude then generated the
+accents, accented and special letters, currency signs and symbols in the same
+procedural style, the mark positioning, language features and kerning for
+them, and the UFO export, release build and quality-check setup. Grain and
 Gellix were visual references. No third-party font files were used as build
 inputs.

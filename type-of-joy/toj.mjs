@@ -584,7 +584,7 @@ const cuts = {
   Mix: { m: .33, width: .945, flatQ: true, hooked: true, alt: {G:1} },
 };
 
-function parameters(style, wght) {
+export function parameters(style, wght) {
   const {m, width, alt, ...traits} = cuts[style];
   const p = makeParams({m: typeof m === 'function' ? m(wght) : m, wght, alt});
   const w = p.w3;
@@ -1722,7 +1722,7 @@ function soften(c,radius) {
   return {hole:c.hole,segs};
 }
 
-export function draw(style, wght) {
+function core(style, wght) {
   const p = parameters(style, wght);
   const {width, alt} = p;
   const glyphs={};
@@ -1799,7 +1799,7 @@ export function draw(style, wght) {
       glyphs.k=heavyK(p);
     }
   }
-  if (p.mono) return monospace(p, glyphs);
+  if (p.mono) return {p, ...monospace(p, glyphs)};
   for(const g of Object.values(glyphs)){
     if(p.soft)g.contours=g.contours.map(c=>soften(c,p.V*.41));
     g.adv*=width;
@@ -1847,7 +1847,7 @@ export function draw(style, wght) {
   }
   if (style === 'Circle') pairs.Ty = Math.round(p.w3(-130,-118,-34));
   if (style === 'Mix') pairs.Ty = Math.round(p.w3(-122,-110,-25));
-  return {glyphs, kern:pairs};
+  return {p, glyphs, kern:pairs};
 }
 
 // Fixed pitch. Give the narrow letters a longer reach, lighten the crowded
@@ -2117,4 +2117,702 @@ function monoDetails(p,g) {
     [joint,lower(joint)],[kw,0],[kw-v*1.23,0],[joint-v*.72,lower(joint-v*.72)],[v,reachY])));
   g.s=p.pick?heavyLowerS(p):lowerS(W*.853,t,v*.94,h*.94,p.os,0);
   if(p.pick)g.k=heavyK(p);
+}
+
+// ---------- Latin Core ------------------------------------------------------
+// Accents, the remaining Latin letters and symbols for Text, Display, Mono
+// and Chunky. Everything here is added after the approved letters are final,
+// so their outlines and advances never change.
+const RELEASE = new Set(['Text','Display','Mono','Chunky']);
+
+export const unicodes = {
+  exclamdown:0xA1, cent:0xA2, sterling:0xA3, yen:0xA5, section:0xA7, dieresis:0xA8,
+  copyright:0xA9, ordfeminine:0xAA, guillemetleft:0xAB, registered:0xAE, macron:0xAF,
+  degree:0xB0, acute:0xB4, paragraph:0xB6, periodcentered:0xB7, cedilla:0xB8,
+  ordmasculine:0xBA, guillemetright:0xBB, questiondown:0xBF,
+  Agrave:0xC0, Aacute:0xC1, Acircumflex:0xC2, Atilde:0xC3, Adieresis:0xC4, Aring:0xC5,
+  AE:0xC6, Ccedilla:0xC7, Egrave:0xC8, Eacute:0xC9, Ecircumflex:0xCA, Edieresis:0xCB,
+  Igrave:0xCC, Iacute:0xCD, Icircumflex:0xCE, Idieresis:0xCF, Eth:0xD0, Ntilde:0xD1,
+  Ograve:0xD2, Oacute:0xD3, Ocircumflex:0xD4, Otilde:0xD5, Odieresis:0xD6, multiply:0xD7,
+  Oslash:0xD8, Ugrave:0xD9, Uacute:0xDA, Ucircumflex:0xDB, Udieresis:0xDC, Yacute:0xDD,
+  Thorn:0xDE, germandbls:0xDF,
+  agrave:0xE0, aacute:0xE1, acircumflex:0xE2, atilde:0xE3, adieresis:0xE4, aring:0xE5,
+  ae:0xE6, ccedilla:0xE7, egrave:0xE8, eacute:0xE9, ecircumflex:0xEA, edieresis:0xEB,
+  igrave:0xEC, iacute:0xED, icircumflex:0xEE, idieresis:0xEF, eth:0xF0, ntilde:0xF1,
+  ograve:0xF2, oacute:0xF3, ocircumflex:0xF4, otilde:0xF5, odieresis:0xF6, divide:0xF7,
+  oslash:0xF8, ugrave:0xF9, uacute:0xFA, ucircumflex:0xFB, udieresis:0xFC, yacute:0xFD,
+  thorn:0xFE, ydieresis:0xFF,
+  Amacron:0x100, amacron:0x101, Abreve:0x102, abreve:0x103, Aogonek:0x104, aogonek:0x105,
+  Cacute:0x106, cacute:0x107, Cdotaccent:0x10A, cdotaccent:0x10B, Ccaron:0x10C, ccaron:0x10D,
+  Dcaron:0x10E, dcaron:0x10F, Dcroat:0x110, dcroat:0x111, Emacron:0x112, emacron:0x113,
+  Edotaccent:0x116, edotaccent:0x117, Eogonek:0x118, eogonek:0x119, Ecaron:0x11A, ecaron:0x11B,
+  Gbreve:0x11E, gbreve:0x11F, Gdotaccent:0x120, gdotaccent:0x121, Gcommaaccent:0x122,
+  gcommaaccent:0x123, Hbar:0x126, hbar:0x127, Imacron:0x12A, imacron:0x12B, Iogonek:0x12E,
+  iogonek:0x12F, Idotaccent:0x130, idotless:0x131, Kcommaaccent:0x136, kcommaaccent:0x137,
+  Lacute:0x139, lacute:0x13A, Lcommaaccent:0x13B, lcommaaccent:0x13C, Lcaron:0x13D, lcaron:0x13E,
+  Lslash:0x141, lslash:0x142, Nacute:0x143, nacute:0x144, Ncommaaccent:0x145, ncommaaccent:0x146,
+  Ncaron:0x147, ncaron:0x148, Ohungarumlaut:0x150, ohungarumlaut:0x151, OE:0x152, oe:0x153,
+  Racute:0x154, racute:0x155, Rcaron:0x158, rcaron:0x159, Sacute:0x15A, sacute:0x15B,
+  Scedilla:0x15E, scedilla:0x15F, Scaron:0x160, scaron:0x161, Tcaron:0x164, tcaron:0x165,
+  Umacron:0x16A, umacron:0x16B, Uring:0x16E, uring:0x16F, Uhungarumlaut:0x170, uhungarumlaut:0x171,
+  Uogonek:0x172, uogonek:0x173, Wcircumflex:0x174, wcircumflex:0x175, Ycircumflex:0x176,
+  ycircumflex:0x177, Ydieresis:0x178, Zacute:0x179, zacute:0x17A, Zdotaccent:0x17B,
+  zdotaccent:0x17C, Zcaron:0x17D, zcaron:0x17E, Scommaaccent:0x218, scommaaccent:0x219,
+  Tcommaaccent:0x21A, tcommaaccent:0x21B, jdotless:0x237,
+  circumflex:0x2C6, caron:0x2C7, breve:0x2D8, dotaccent:0x2D9, ring:0x2DA, ogonek:0x2DB,
+  tilde:0x2DC, hungarumlaut:0x2DD,
+  gravecomb:0x300, acutecomb:0x301, circumflexcomb:0x302, tildecomb:0x303, macroncomb:0x304,
+  brevecomb:0x306, dotaccentcomb:0x307, dieresiscomb:0x308, ringcomb:0x30A, hungarumlautcomb:0x30B,
+  caroncomb:0x30C, commaturnedabovecomb:0x312, commaaccentcomb:0x326, cedillacomb:0x327, ogonekcomb:0x328,
+  Wgrave:0x1E80, wgrave:0x1E81, Wacute:0x1E82, wacute:0x1E83, Wdieresis:0x1E84, wdieresis:0x1E85,
+  Germandbls:0x1E9E, Ygrave:0x1EF2, ygrave:0x1EF3,
+  quotesinglbase:0x201A, quotedblbase:0x201E, guilsinglleft:0x2039, guilsinglright:0x203A,
+  euro:0x20AC, trademark:0x2122, rupeeIndian:0x20B9, dottedCircle:0x25CC, commaturnedmod:0x2BB,
+  linesep:0x2028, parasep:0x2029, nbspace:0xA0,
+  Ccircumflex:0x108, ccircumflex:0x109, Ebreve:0x114, ebreve:0x115, Gcircumflex:0x11C, gcircumflex:0x11D,
+  Hcircumflex:0x124, hcircumflex:0x125, Itilde:0x128, itilde:0x129, Ibreve:0x12C, ibreve:0x12D,
+  IJ:0x132, ij:0x133, Jcircumflex:0x134, jcircumflex:0x135, Ldot:0x13F, ldot:0x140,
+  Omacron:0x14C, omacron:0x14D, Obreve:0x14E, obreve:0x14F, Rcommaaccent:0x156, rcommaaccent:0x157,
+  Scircumflex:0x15C, scircumflex:0x15D, Tcedilla:0x162, tcedilla:0x163, Tbar:0x166, tbar:0x167,
+  Utilde:0x168, utilde:0x169, Ubreve:0x16C, ubreve:0x16D, Acaron:0x1CD, acaron:0x1CE,
+  Ucaron:0x1D3, ucaron:0x1D4, Gcaron:0x1E6, gcaron:0x1E7, Kcaron:0x1E8, kcaron:0x1E9,
+  Oslashacute:0x1FE, oslashacute:0x1FF, Hcaron:0x21E, hcaron:0x21F, Etilde:0x1EBC, etilde:0x1EBD,
+  Ytilde:0x1EF8, ytilde:0x1EF9,
+};
+
+// The first group on each line is Google Fonts Latin Core. The words after the
+// bar add the auxiliary letters of the languages that set covers.
+const ACCENTED = {
+  A:'grave acute circumflex tilde dieresis ring macron breve ogonek | caron',
+  C:'cedilla acute dotaccent caron | circumflex', D:'caron',
+  E:'grave acute circumflex dieresis macron dotaccent ogonek caron | breve tilde',
+  G:'breve dotaccent commaaccent | circumflex caron', H:'| circumflex caron',
+  I:'grave acute circumflex dieresis macron ogonek dotaccent | breve tilde',
+  J:'| circumflex', K:'commaaccent | caron', L:'acute commaaccent caron',
+  N:'tilde acute commaaccent caron',
+  O:'grave acute circumflex tilde dieresis hungarumlaut | macron breve', R:'acute caron | commaaccent',
+  S:'acute cedilla caron commaaccent | circumflex', T:'caron commaaccent | cedilla',
+  U:'grave acute circumflex dieresis macron ring hungarumlaut ogonek | breve tilde caron',
+  W:'circumflex grave acute dieresis', Y:'acute circumflex dieresis grave | tilde', Z:'acute dotaccent caron',
+};
+const TOP_MARKS = ['grave','acute','circumflex','tilde','dieresis','ring','macron','breve',
+  'dotaccent','caron','hungarumlaut','commaturnedabove'];
+
+const wound = (cs) => cs.map((c) => ((area(c.segs) > 0) === !c.hole ? c : { hole: c.hole, segs: rev(c.segs) }));
+const scaled = (cs, sx, sy = sx) => cs.map((c) => mapC(c, ([x, y]) => [x * sx, y * sy]));
+function box(cs) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const c of cs) for (const [x, y] of flat(c.segs, 16)) {
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  return { x0, x1, y0, y1, w: x1 - x0, cx: (x0 + x1) / 2 };
+}
+// Filled spans along a horizontal line (nonzero winding).
+function scan(cs, y) {
+  const hits = [];
+  for (const c of cs) {
+    const pts = flat(c.segs, 12);
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      if ((a[1] <= y) !== (b[1] <= y)) hits.push([a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]), b[1] > a[1] ? 1 : -1]);
+    }
+  }
+  hits.sort((m, n) => m[0] - n[0]);
+  const out = [];
+  let wind = 0, start = 0;
+  for (const [x, d] of hits) {
+    const before = wind; wind += d;
+    if (!before && wind) start = x;
+    else if (before && !wind) {
+      if (out.length && start - out[out.length - 1][1] < 1) out[out.length - 1][1] = x; else out.push([start, x]);
+    }
+  }
+  return out;
+}
+
+// Accent drawings, centred on x = 0. Marks above rest on y = 0.
+// Marks below hang from y = 0.
+function markShapes(p, cap) {
+  const w = p.w3, heavy = p.chunky;
+  const t = p.bar * (cap ? .84 : .88) * (heavy ? .9 : 1);
+  const v = p.V * (cap ? .9 : 1) * (heavy ? .78 : 1);
+  const h = cap ? w(100, 102, 110) : w(128, 130, 138);
+  const S = {};
+  const run = cap ? w(58, 60, 68) : w(40, 42, 52), wt = v, wb = v * .7;
+  S.acute = move([solid(poly([-run - wb / 2, 0], [run - wt / 2, h], [run + wt / 2, h], [-run + wb / 2, 0]))], run * .35);
+  S.grave = mirror(S.acute, 0);
+  const narrow = scaled(S.acute, .86, 1), off = wt * .43 + w(22, 20, 12);
+  S.hungarumlaut = [...move(narrow, -off), ...move(narrow, off)];
+
+  const hw = cap ? w(122, 128, 190) : w(108, 114, 176), hc = h * (cap ? .8 : .84);
+  const angle = Math.atan2(hc, hw - t * .55), arm = t * w(.98, .98, .8) / Math.sin(angle), f = arm * .5;
+  const apex = (hw - arm) * hc / (hw - f);
+  const hat = solid(poly([-hw, 0], [-f, hc], [f, hc], [hw, 0], [hw - arm, 0], [0, apex], [-hw + arm, 0]));
+  S.circumflex = [hat];
+  S.caron = [mapC(hat, ([x, y]) => [x, hc - y])];
+
+  const tw = cap ? w(282, 292, 356) : w(262, 274, 340), amp = w(34, 37, 44) * (cap ? .85 : 1), tt = t * .92;
+  const sine = (y) => [{ a: [0, y - amp * .58], c1: [tw * .18, y + amp * 1.07], c2: [tw * .29, y + amp * .85], b: [tw * .5, y] },
+    { a: [tw * .5, y], c1: [tw * .71, y - amp * .85], c2: [tw * .82, y - amp * 1.07], b: [tw, y + amp * .58] }];
+  const yc = amp * .62 + tt * .61;
+  // each wave gets a point at its crest, so the outline box is the ink box
+  const crest = (q) => {
+    const a = q.c1[1] - q.a[1], b = q.c2[1] - q.c1[1], c = q.b[1] - q.c2[1];
+    const A = a - 2 * b + c, B = 2 * (b - a), root = Math.sqrt(B * B - 4 * A * a);
+    const t = [(-B + root) / (2 * A), (-B - root) / (2 * A)].find((v) => v > .05 && v < .95);
+    return split(q, t);
+  };
+  const wave = (y) => sine(y).flatMap(crest);
+  S.tilde = move([solid(wave(yc - tt * .61), rev(wave(yc + tt * .61)))], -tw / 2);
+
+  const mw = cap ? w(250, 258, 310) : w(232, 240, 296);
+  S.macron = [rect(-mw / 2, 0, mw / 2, t)];
+  const dd = Math.min(p.dot * (cap ? .8 : .86), cap ? 150 : 999), gd = w(56, 50, 30);
+  S.dieresis = [disc(-(dd + gd) / 2, dd / 2, dd), disc((dd + gd) / 2, dd / 2, dd)];
+  const d1 = Math.min(p.dot * (cap ? .88 : 1), cap ? 160 : 999);
+  S.dotaccent = [disc(0, d1 / 2, d1)];
+  const ro = cap ? w(64, 67, 76) : w(72, 76, 92), rs = Math.min(t * .8, ro * .5);
+  S.ring = [solid(oval([0, 2 * ro], [ro, ro], [0, 0], [-ro, ro])),
+    hole(oval([0, 2 * ro - rs], [ro - rs, ro], [0, rs], [-ro + rs, ro]))];
+  const bw = cap ? w(118, 124, 160) : w(108, 114, 152), bh = h * (cap ? .56 : .62), bs = Math.min(t * .92, bh * .62), bx = bs * 1.08;
+  S.breve = [solid(arc([-bw, bh], [0, 0], 'v'), arc([0, 0], [bw, bh], 'h'), ln([bw, bh], [bw - bx, bh]),
+    arc([bw - bx, bh], [0, bs], 'v'), arc([0, bs], [-bw + bx, bh], 'h'))];
+
+  // comma accents reuse the comma, scaled down
+  const d = p.dot, tail = w(70, 80, 100), sc = Math.min(.82, 132 / d);
+  const comma = scaled([disc(0, d / 2, d), solid(poly([-d * .01, d * .5], [d * .5, d * .5], [d * .05, -tail], [-d * .46, -tail]))], sc);
+  const gapB = w(58, 52, 36);
+  S.commaaccent = move(comma, 0, -gapB - d * sc);
+  S.commaturnedabove = comma.map((c) => mapC(c, ([x, y]) => [-x, d * sc - y]));
+
+  const cs = Math.min(t * .82, 70), cr = Math.max(w(52, 54, 60), cs + 16), drop = w(34, 32, 22);
+  const top = -drop, x0 = -cs * .45, xb = cs * .1, cx = cs * 1.04;
+  S.cedilla = [rect(x0, top - cs * .5, cs * .45, 14),
+    solid(ln([x0, top], [xb, top]), arc([xb, top], [xb + cr, top - cr], 'h'), arc([xb + cr, top - cr], [xb, top - 2 * cr], 'v'),
+      poly([xb, top - 2 * cr], [xb - cr * .9, top - 2 * cr], [xb - cr * .9, top - 2 * cr + cs], [xb, top - 2 * cr + cs]),
+      arc([xb, top - 2 * cr + cs], [xb + cr - cx, top - cr], 'h'), arc([xb + cr - cx, top - cr], [xb, top - cs], 'v'),
+      ln([xb, top - cs], [x0, top - cs]))];
+
+  const og = Math.min(t * .86, 74), od = w(150, 156, 176), ox = w(78, 82, 98);
+  const A = [-og * 1.3, 18], B = [0, 18], L = [-ox - og * .6, -od * .56], Bo = [-ox * .2, -od];
+  const T = [ox * .55, -od], Bi = [-ox * .2, -od + og], Li = [L[0] + og * 1.02, L[1]];
+  S.ogonek = [solid({ a: A, c1: [A[0] - ox * .42, -od * .12], c2: [L[0], L[1] + od * .24], b: L },
+    arc(L, Bo, 'v'), poly(Bo, T, [T[0], T[1] + og], Bi), arc(Bi, Li, 'h'),
+    { a: Li, c1: [Li[0], Li[1] + od * .22], c2: [-ox * .38, -od * .1], b: B })];
+
+  const q = v * .84, dq = w(168, 176, 200);
+  S.caronalt = [solid(poly([0, 0], [q, 0], [q * .62, -dq], [q * .16, -dq]))];
+  for (const k of Object.keys(S)) S[k] = wound(S[k]);
+  return { S, gap: cap ? w(54, 50, 44) : p.dotGap, low: cap ? w(40, 38, 30) : p.dotGap * .7 };
+}
+
+function eszett(p, cap) {
+  const w = p.w3;
+  const V = cap ? p.Vc : p.V, Vr = cap ? p.Vrc : p.Vr, H = cap ? p.Hc : p.H, th = (cap ? p.barc : p.bar) * .92, k = p.k;
+  const T = cap ? p.caph : p.asc, os = cap ? p.osc : p.os, top = T + os, bot = -os;
+  const W = cap ? p.Rw * 1.16 : p.nw * 1.14, W1 = W * (cap ? .92 : .9);
+  const ym = T * (cap ? .52 : .535), y0 = ym - th / 2, y1 = ym + th / 2;
+  const r1 = (top - y0) / 2, mid1 = y0 + r1, rx1 = Math.min(r1, (W1 - V) * .62), x1 = W1 - rx1;
+  const ra = Math.min(V + w(96, 92, 70), x1 - 6), rix = ra - V, riy = Math.max(ra - H, 10);
+  const xs = V + (W1 - V) * .3, midi1 = (y1 + top - H) / 2;
+  const upper = solid(ln([0, 0], [0, top - ra]), arc([0, top - ra], [ra, top], 'v', k), ln([ra, top], [x1, top]),
+    arc([x1, top], [W1, mid1], 'h', k), arc([W1, mid1], [x1, y0], 'v', k),
+    poly([x1, y0], [xs, y0], [xs, y1], [x1, y1]), arc([x1, y1], [W1 - Vr, midi1], 'h', k),
+    arc([W1 - Vr, midi1], [x1, top - H], 'v', k), ln([x1, top - H], [V + rix, top - H]),
+    arc([V + rix, top - H], [V, top - H - riy], 'h', k), ln([V, top - H - riy], [V, 0]));
+  const r2 = (y1 - bot) / 2, mid2 = bot + r2, rx2 = Math.min(r2, (W - V) * .62), x2 = W - rx2;
+  const xt = V + w(46, 44, 30), midi2 = (bot + H + y0) / 2;
+  const xj = xs + Math.min(24, (x1 - xs) * .4);
+  const lower = solid(ln([xj, y1], [x2, y1]), arc([x2, y1], [W, mid2], 'h', k), arc([W, mid2], [x2, bot], 'v', k),
+    poly([x2, bot], [xt, bot], [xt, bot + H], [x2, bot + H]), arc([x2, bot + H], [W - Vr, midi2], 'h', k),
+    arc([W - Vr, midi2], [x2, y0], 'v', k), ln([x2, y0], [xj, y0]));
+  return glyph(cap ? p.sbSc : p.sbS, cap ? p.sbRc : p.sbR, [upper, lower]);
+}
+
+function latin(style, wght, out) {
+  const { p, glyphs } = out;
+  const w = p.w3, mono = !!p.mono, sx = mono ? 1 : p.width;
+  const { xh, caph, asc } = p;
+  const capV = p.poster ? w(120, 169, 304) : p.Vc * sx;
+  const capH = p.poster ? w(102, 136, 218) : p.Hc;
+  const capBar = p.poster ? w(92, 112, 151) : p.barc;
+  const capR = p.poster ? capV * .972 : p.Vrc * sx;
+  const V = p.V * sx, ink = p.bar * .88;
+  const polygon = (...pts) => solid(poly(...pts));
+
+  const cell = (g, limit = 562) => {
+    if (g.contours.length) {
+      const b = box(g.contours), s = Math.min(1, limit / b.w);
+      g.contours = g.contours.map((c) => mapC(c, ([x, y]) => [310 + (x - b.cx) * s, y]));
+    }
+    g.adv = 620;
+    return g;
+  };
+  // final(): outline already at its real width. design(): drawn like the base letters.
+  const final = (name, g) => { g.contours = wound(g.contours); glyphs[name] = mono ? cell(g) : g; return g; };
+  const design = (name, g) => {
+    if (!mono) { g.adv *= sx; g.contours = scaled(g.contours, sx, 1); }
+    return final(name, g);
+  };
+  const shift = (g, dx, pad = 0) => ({ adv: g.adv + dx + pad, contours: move(g.contours, dx) });
+  // Reduced letters are taken from the weight whose stems, once scaled,
+  // come closest to this master. Heavy masters only exist at 600 to 900.
+  const reducedCache = {};
+  const reduced = (s) => {
+    if (reducedCache[s]) return reducedCache[s];
+    const options = [];
+    for (let c = 300; c <= 900; c += 10) if (p.chunky || c < 600 || c % 100 === 0) options.push(c);
+    const target = p.V * .96;
+    const best = options.reduce((a, c) => Math.abs(parameters(style, c).V * s - target) < Math.abs(parameters(style, a).V * s - target) ? c : a);
+    return (reducedCache[s] = core(style, best).glyphs);
+  };
+  const small = (name, s, x, top) => {
+    const from = reduced(s)[name].contours, b = box(from);
+    return scaled(move(from, -b.cx, -b.y1), s).map((c) => mapC(c, ([u, y]) => [u + x, y + top]));
+  };
+  const sized = (name, s) => box(reduced(s)[name].contours);
+  const stem = (name, y, last) => { const s = scan(glyphs[name].contours, y); return s[last ? s.length - 1 : 0]; };
+
+  // ----- letters -----
+  const undot = (g) => ({ adv: g.adv, contours: g.contours.filter((c) => Math.min(...flat(c.segs, 4).map((q) => q[1])) < xh + 1) });
+  glyphs.idotless = undot(glyphs.i);
+  glyphs.jdotless = undot(glyphs.j);
+  glyphs.idotaccent = { adv: glyphs.i.adv, contours: glyphs.i.contours, parts: [['i', 0, 0]] };
+
+  const slashed = (name, base, topY) => {
+    const g = glyphs[base], b = box(g.contours), s = (topY > xh + 50 ? capBar : p.bar) * w(.92, .92, .74);
+    const ext = w(36, 38, 30), in_ = b.w * .07;
+    const x0 = b.x0 + in_, x1 = b.x1 - in_;
+    final(name, { adv: g.adv, contours: [...g.contours, polygon([x0 - s / 2, -ext], [x0 + s / 2, -ext], [x1 + s / 2, topY + ext], [x1 - s / 2, topY + ext])] });
+  };
+  slashed('Oslash', 'O', caph);
+  slashed('oslash', 'o', xh);
+
+  const barred = (name, base, { y, left, right, thick, rise = 0, last = false, at }) => {
+    const g = glyphs[base], [a, b] = stem(base, at, last), c = (a + b) / 2;
+    const l = a - left, r = b + right;
+    const bar = rise ? polygon([l, y - rise - thick / 2], [r, y + rise - thick / 2], [r, y + rise + thick / 2], [l, y - rise + thick / 2])
+      : rect(l, y - thick / 2, r, y + thick / 2);
+    const dx = Math.max(0, 14 - l), adv = Math.max(g.adv + dx, r + dx + 14);
+    final(name, { adv, contours: move([...g.contours, bar], dx) });
+    return c;
+  };
+  barred('Lslash', 'L', { y: caph * .47, left: w(62, 66, 60) * sx, right: w(96, 100, 104) * sx, thick: capBar * .9, rise: w(52, 54, 50), at: caph * .6 });
+  barred('lslash', 'l', { y: asc * .52, left: w(64, 66, 62) * sx, right: w(64, 66, 62) * sx, thick: p.bar * .9, rise: w(46, 48, 44), at: asc * .6 });
+  barred('Eth', 'D', { y: caph / 2, left: w(52, 56, 52) * sx, right: w(96, 102, 96) * sx, thick: capBar * .9, at: caph * .25 });
+  glyphs.Dcroat = { adv: glyphs.Eth.adv, contours: glyphs.Eth.contours, parts: [['Eth', 0, 0]] };
+  const upperBar = xh + (asc - xh) * .5;
+  barred('dcroat', 'd', { y: upperBar, left: w(104, 108, 100) * sx, right: w(50, 52, 44) * sx, thick: Math.min(p.bar * .86, (asc - xh) * .42), last: true, at: (xh + asc) / 2 + 20 });
+  barred('hbar', 'h', { y: upperBar, left: w(52, 54, 46) * sx, right: w(104, 108, 100) * sx, thick: Math.min(p.bar * .86, (asc - xh) * .42), at: (xh + asc) / 2 + 20 });
+  {
+    const g = glyphs.H, b = box(g.contours), e = w(36, 38, 30), tb = capBar * (p.poster ? .62 : .8);
+    const mid = scan(g.contours, caph / 2), y = caph * (p.poster ? .8 : .76);
+    const dx = Math.max(0, 12 - (b.x0 - e));
+    final('Hbar', { adv: g.adv + 2 * dx, contours: move([...g.contours, rect(b.x0 - e, y - tb / 2, b.x1 + e, y + tb / 2)], dx) });
+    void mid;
+  }
+  {
+    const g = glyphs.P, low = g.contours.filter((c) => box([c]).y0 < 20), bowl = g.contours.filter((c) => box([c]).y0 >= 20);
+    const dy = -box(bowl).y0 * .5;
+    final('Thorn', { adv: g.adv, contours: [...low, ...move(bowl, 0, dy)] });
+    const q = glyphs.p, [a, b] = stem('p', p.desc * .5);
+    final('thorn', { adv: q.adv, contours: [...q.contours, rect(a, xh - 30, b, asc)] });
+  }
+  design('germandbls', eszett(p, false));
+  design('Germandbls', eszett(p.poster ? { ...p, Vc: capV / sx, Vrc: capR / sx, Hc: capH, barc: capBar, k: .64 } : p, true));
+  {
+    // eth: the bowl of o with a rising tail and a short crossing stroke
+    const g = glyphs.o, b = box(g.contours), cy = xh / 2, Vr = p.Vr * sx, H = p.H;
+    const outer = { a: [b.x1, cy], c1: [b.x1, cy + (asc - cy) * .66], c2: [b.x0 + b.w * .8, asc * .955], b: [b.x0 + b.w * .36, asc + p.os] };
+    const inner = { a: [b.x1 - Vr, cy], c1: [b.x1 - Vr, cy + (asc - cy) * .58], c2: [b.x0 + b.w * .7, asc * .955 - H], b: [b.x0 + b.w * .33, asc - H * .86] };
+    const cx = b.x0 + b.w * .6, cyb = asc * .868, len = b.w * w(.27, .27, .25), slope = .36, tb = p.bar * w(.78, .78, p.chunky || mono ? .46 : .56);
+    final('eth', { adv: g.adv, contours: [...g.contours, solid(outer, rev([inner])),
+      polygon([cx - len, cyb - len * slope - tb / 2], [cx + len, cyb + len * slope - tb / 2], [cx + len, cyb + len * slope + tb / 2], [cx - len, cyb - len * slope + tb / 2])] });
+  }
+  {
+    // AE: a diagonal and bar joined to the E
+    const E = glyphs.E, bE = box(E.contours), vd = capV * 1.05;
+    const half = (p.poster ? w(728, 777, 884) / 2 : mono ? 205 : (p.Tw + p.Vc * .62) / 2 * sx) * .93;
+    const xe = half + vd * .5, lsb = p.poster ? 10 : p.sbSc * .2 * sx;
+    const yb = p.poster ? w(142, 129, 109) : caph * w(.23, .22, .155), tb = p.poster ? w(90, 119, 164) : p.barc * .95;
+    const inner = (y) => vd + (xe + capV * .6 - vd) * y / caph;
+    const diagonal = polygon([0, 0], [xe - vd * .5, caph], [xe + capV * .6, caph], [vd, 0]);
+    const cs = [diagonal, rect(inner(yb + tb) - 6, yb, xe + 4, yb + tb), ...move(E.contours, xe - bE.x0)];
+    final('AE', { adv: lsb + xe - bE.x0 + E.adv, contours: move(cs, lsb) });
+    // OE: half of the O runs straight into the E
+    const O = glyphs.O, bO = box(O.contours), rx = bO.w / 2, flat_ = w(34, 36, 20) * sx, Wd = rx + flat_ + capV;
+    const k = p.poster ? .663 : p.k, ki = p.poster ? .62 : p.k, top = caph, cy = caph / 2;
+    const rxi = Math.max(rx, capR + 24);
+    const xo = Wd - capV * .4;
+    const bowl = [solid(poly([xo, 0], [xo, top], [rx, top]), arc([rx, top], [0, cy], 'h', k), arc([0, cy], [rx, 0], 'v', k)),
+      hole(ln([Wd - capV * .7, top - capH], [rxi, top - capH]), arc([rxi, top - capH], [capR, cy], 'h', ki),
+        arc([capR, cy], [rxi, capH], 'v', ki), ln([rxi, capH], [Wd - capV * .7, capH]))];
+    const dx = Wd - capV - bE.x0;
+    final('OE', { adv: bO.x0 + dx + E.adv, contours: move([...bowl, ...move(E.contours, dx)], bO.x0) });
+  }
+  {
+    const a = glyphs.a, e = glyphs.e, o = glyphs.o, bA = box(a.contours), bE = box(e.contours), bO = box(o.contours);
+    const right = scan(a.contours, xh * .3).pop()[1];
+    let dx = right - V * .96 - bE.x0;
+    final('ae', { adv: dx + e.adv, contours: [...a.contours, ...move(e.contours, dx)] });
+    dx = bO.x1 - p.Vr * sx * .9 - bE.x0;
+    final('oe', { adv: dx + e.adv, contours: [...o.contours, ...move(e.contours, dx)] });
+    void bA;
+  }
+
+  // ----- symbols -----
+  {
+    const c = glyphs.c, b = box(c.contours), sv = V * .8, ext = w(84, 88, 82), x = b.x0 + b.w * .52;
+    final('cent', { adv: c.adv, contours: [...c.contours, rect(x - sv / 2, xh - p.H * .5, x + sv / 2, xh + ext), rect(x - sv / 2, -ext, x + sv / 2, p.H * .5)] });
+    const C = glyphs.C, bC = box(C.contours), e = w(52, 56, 58) * sx, t2 = capBar * (p.poster ? w(.7, .66, .5) : .7), g2 = w(66, 60, 40), cy = caph / 2;
+    const l = bC.x0 - e, r = bC.x0 + bC.w * .6;
+    final('euro', { adv: C.adv + e * .7, contours: move([...C.contours, rect(l, cy + g2 / 2, r, cy + g2 / 2 + t2), rect(l, cy - g2 / 2 - t2, r, cy - g2 / 2)], e * .7) });
+    const Y = glyphs.Y, bY = box(Y.contours), [sa, sb] = stem('Y', caph * .1), cxY = (sa + sb) / 2;
+    const hb = (sb - sa) / 2 + w(104, 110, 112) * sx, yU = caph * .36, gy = w(54, 50, 34);
+    final('yen', { adv: Y.adv, contours: [...Y.contours, rect(cxY - hb, yU - t2, cxY + hb, yU), rect(cxY - hb, yU - 2 * t2 - gy, cxY + hb, yU - t2 - gy)] });
+    void bY;
+  }
+  {
+    // sterling: a hooked stem on a full base
+    const Vc = p.poster ? capV / sx : p.Vc, barc = capBar, Hc = capH, k = p.k;
+    const W = (p.poster ? w(560, 600, 700) / sx : p.Rw * 1.02), x0 = W * .2, top = caph + p.osc;
+    const rin = w(150, 146, 118), rx = Vc + rin, xto = x0 + rx, ys = top - rx * .95, xend = xto + rin * .7;
+    const To = [xto, top], Ti = [xto, top - Hc];
+    const oR = cut(arc(To, [xto + rx, ys], 'h', k), 0, xend)[0], iR = cut(arc(Ti, [xto + rin, ys], 'h', k), 0, xend)[0];
+    const ym = caph * .46;
+    design('sterling', glyph(p.sbRc, p.sbRc, [
+      solid(ln([x0, 0], [x0, ys]), arc([x0, ys], To, 'v', k), oR, rev([iR]), rev([arc([x0 + Vc, ys], Ti, 'v', k)]), ln([x0 + Vc, ys], [x0 + Vc, 0])),
+      rect(0, 0, W, barc), rect(x0 - W * .16, ym - barc * .43, x0 + Vc + W * .3, ym + barc * .43)]));
+    // section: two spines share the middle loop
+    const hS = 578, wS = hS * (p.chunky ? .66 : .6), base = -142;
+    const one = snake(wS, hS, (p.poster ? capV / sx * .62 : p.Vr * .86), (p.poster ? capH * .7 : p.H * .86), 8, 0).contours;
+    design('section', glyph(p.sbRc, p.sbRc, [...move(one, 0, base), ...move(one, 0, base + hS * .455)]));
+    // paragraph
+    const ts = capBar * .86 / 1, r = caph * .27, s1 = r * 1.42, gap = w(84, 80, 52), s2 = s1 + ts + gap, low = -112;
+    design('paragraph', glyph(p.sbRc, p.sbSc, [
+      solid(ln([s1 + ts, caph], [r, caph]), arc([r, caph], [0, caph - r], 'h'), arc([0, caph - r], [r, caph - 2 * r], 'v'), ln([r, caph - 2 * r], [s1 + ts, caph - 2 * r])),
+      rect(s1, low, s1 + ts, caph), rect(s2, low, s2 + ts, caph), rect(s1, caph - ts, s2 + ts, caph)]));
+  }
+  {
+    // ring symbols and raised letters come from a heavier master, reduced
+    const R = mono ? 280 : (caph + 2 * p.osc) / 2, rs = ink * .84, cy = caph / 2, s = mono ? .43 : .5;
+    const ring = [solid(oval([R, cy + R], [2 * R, cy], [R, cy - R], [0, cy])), hole(oval([R, cy + R - rs], [2 * R - rs, cy], [R, cy - R + rs], [rs, cy]))];
+    const lsb = p.sbRc * sx;
+    const within = (name, nudge) => { const b = sized(name, s); return small(name, s, R + nudge, cy + (b.y1 - b.y0) * s / 2); };
+    final('copyright', { adv: 2 * R + 2 * lsb, contours: move([...ring, ...within('C', R * .02)], lsb) });
+    final('registered', { adv: 2 * R + 2 * lsb, contours: move([...ring, ...within('R', R * .04)], lsb) });
+    const ro = w(88, 94, 114), ds = Math.min(ink * .84, ro * .5), ty = caph + p.osc - ro;
+    final('degree', { adv: 2 * ro + 2 * lsb, contours: move([solid(oval([ro, ty + ro], [2 * ro, ty], [ro, ty - ro], [0, ty])), hole(oval([ro, ty + ro - ds], [2 * ro - ds, ty], [ro, ty - ro + ds], [ds, ty]))], lsb) });
+    const so = .62;
+    for (const [name, base] of [['ordfeminine', 'a'], ['ordmasculine', 'o']]) {
+      const b = sized(base, so), cs = small(base, so, b.w * so / 2, caph + p.osc * .5);
+      final(name, { adv: b.w * so + 2 * lsb * .8, contours: move(cs, lsb * .8) });
+    }
+    const st = .44, bT = sized('T', st), bM = sized('M', st), gapTM = w(34, 30, 20);
+    const tm = [...small('T', st, bT.w * st / 2, caph), ...small('M', st, bT.w * st + gapTM + bM.w * st / 2, caph)];
+    final('trademark', { adv: bT.w * st + gapTM + bM.w * st + 2 * lsb, contours: move(tm, lsb) });
+  }
+  {
+    const W = mono ? w(468, 485, 532) : p.chunky ? w(540, 575, 652) : w(473, 502, 607), b = ink, x = W / 2, y = 309;
+    const half = W * .37, bar = rect(-half * Math.SQRT2, -b / 2, half * Math.SQRT2, b / 2);
+    const turned = (a) => mapC(bar, ([u, v]) => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)]);
+    design('multiply', glyph(p.sbRc, p.sbRc, [turned(Math.PI / 4), turned(-Math.PI / 4)]));
+    glyphs.multiply = mono ? glyphs.multiply : shiftTo(glyphs.multiply, glyphs.plus.adv);
+    const dd = Math.min(p.dot * .78, 150), gd = b / 2 + w(66, 62, 44);
+    design('divide', glyph(p.sbRc, p.sbRc, [rect(0, y - b / 2, W, y + b / 2), disc(x, y + gd + dd / 2, dd), disc(x, y - gd - dd / 2, dd)]));
+  }
+  {
+    for (const [name, base] of [['exclamdown', 'exclam'], ['questiondown', 'question']]) {
+      const g = glyphs[base];
+      final(name, { adv: g.adv, contours: turn(g.contours, g.adv, xh) });
+    }
+    const hh = xh * .31, yc = xh * .5, ang = w(150, 160, 236), arm = ink * w(1.08, 1.08, .86);
+    const chevron = polygon([0, yc - arm * .5], [ang, yc - hh - arm * .2], [ang, yc - hh + arm * .86],
+      [arm * 1.1, yc], [ang, yc + hh - arm * .86], [ang, yc + hh + arm * .2], [0, yc + arm * .5]);
+    const step = ang * .78 + arm * .5, sb = (p.sbR + p.sbS) / 2 + 9;
+    design('guilsinglleft', glyph(sb, sb, [chevron]));
+    design('guilsinglright', glyph(sb, sb, mirror([chevron], 0)));
+    design('guillemetleft', glyph(sb, sb, [chevron, ...move([chevron], step)]));
+    design('guillemetright', glyph(sb, sb, mirror([chevron, ...move([chevron], step)], 0)));
+    for (const [name, base] of [['quotesinglbase', 'quoteright'], ['quotedblbase', 'quotedblright']]) {
+      const g = glyphs[base], b = box(g.contours);
+      final(name, { adv: g.adv, contours: move(g.contours, 0, p.dot - b.y1) });
+    }
+    const dot = glyphs.period, bd = box(dot.contours), d = bd.y1 - bd.y0;
+    final('periodcentered', { adv: dot.adv, contours: move(dot.contours, 0, xh / 2 - d / 2) });
+    const tight = w(34, 30, 20) * sx;
+    for (const [name, y] of [['periodcentered.loclCAT', xh / 2], ['periodcentered.loclCAT.case', caph / 2]]) {
+      final(name, { adv: bd.w + 2 * tight, contours: move(dot.contours, tight - bd.x0, y - d / 2) });
+    }
+  }
+
+  {
+    // rupee: two bars, an open bowl and a leg
+    const Vc = p.poster ? capV / sx : p.Vc, Vr = (p.poster ? capR / sx : p.Vrc) * w(.94, .94, .8);
+    const Hr = capH * w(.9, .9, p.poster ? .56 : .7), tb = Math.min(Hr, capBar * w(.9, .9, p.poster ? .42 : .6)), k = p.k;
+    const W = p.poster ? w(520, 560, 690) / sx : p.Rw * .98;
+    const yb = caph * w(.4, .4, .36), r = (caph - yb) / 2, cy = yb + r;
+    // the bowl is a true half-circle that ends flush with the bars
+    // and the leg leaves from the corner of the lower bar, with no step beside it
+    const rx = Math.max(r, Vr + 34), xc = W - rx;
+    const bowl = solid(ln([0, caph], [xc, caph]), arc([xc, caph], [xc + rx, cy], 'h', k), arc([xc + rx, cy], [xc, yb], 'v', k),
+      poly([xc, yb], [0, yb], [0, yb + Hr], [xc, yb + Hr]), arc([xc, yb + Hr], [xc + rx - Vr, cy], 'h', k),
+      arc([xc + rx - Vr, cy], [xc, caph - Hr], 'v', k), ln([xc, caph - Hr], [0, caph - Hr]));
+    const vd = Vc * w(1.2, 1.2, 1.02), lx = 0, bx = W - vd;
+    design('rupeeIndian', glyph(p.sbRc, p.sbRc, [bowl, rect(xc - 4, caph - Hr, W, caph), rect(0, cy - tb / 2, W, cy + tb / 2),
+      polygon([lx, yb], [lx, yb + Hr * .5], [Math.max(lx, lx + vd - (bx - lx) * Hr * .5 / yb), yb + Hr * .5], [bx + vd, 0], [bx, 0])]));
+  }
+  {
+    // L and l with a middle dot, T and t with a bar, the Dutch IJ
+    const dot = glyphs.period, bd = box(dot.contours), d = bd.y1 - bd.y0;
+    const L = glyphs.L, sL = stem('L', caph * .6), bL = box(L.contours);
+    const xd = Math.max(sL[1] + w(44, 40, 26) * sx + d / 2, (sL[1] + bL.x1) / 2 + d * .1);
+    final('Ldot', { adv: Math.max(L.adv, xd + d / 2 + 14), contours: [...L.contours, ...move(dot.contours, xd - bd.cx, caph * .5 - d / 2 - bd.y0)] });
+    const l = glyphs.l, sl = stem('l', xh * .5, true), bl = box(l.contours), gd = w(60, 56, 36) * sx;
+    final('ldot', { adv: Math.max(bl.x1, sl[1] + gd + d) + (l.adv - bl.x1) * .9, contours: [...l.contours, ...move(dot.contours, sl[1] + gd - bd.x0, xh * .5 - d / 2 - bd.y0)] });
+    barred('Tbar', 'T', { y: caph * .46, left: w(86, 90, 84) * sx, right: w(86, 90, 84) * sx, thick: capBar * .82, at: caph * .3 });
+    barred('tbar', 't', { y: xh * .44, left: w(58, 60, 50) * sx, right: w(66, 68, 56) * sx, thick: p.bar * .74, at: xh * .44 });
+    // Two letters do not fit one Mono cell at full weight, so Mono leaves the IJ pair to I and J.
+    for (const [name, a, b] of mono ? [] : [['IJ', 'I', 'J'], ['ij', 'i', 'j']]) {
+      const A = glyphs[a], B = glyphs[b], dx = A.adv + (out.kern[a + b] || 0);
+      glyphs[name] = { adv: dx + B.adv, contours: [...A.contours, ...move(B.contours, dx)], parts: [[a, 0, 0], [b, dx, 0]] };
+    }
+    const turned = glyphs.quoteleft;
+    glyphs.commaturnedmod = { adv: turned.adv, contours: turned.contours, parts: [['quoteleft', 0, 0]] };
+    glyphs.nbspace = { adv: glyphs.space.adv, contours: [] };
+    glyphs.linesep = { adv: mono ? 620 : 0, contours: [] };
+    glyphs.parasep = { adv: mono ? 620 : 0, contours: [] };
+    // dotted circle: the stand-in base for a mark shown alone
+    const n = 12, D = xh * .98, dd = Math.min(ink * .78, Math.PI * D / (n * 1.9 + Math.PI)), R = (D - dd) / 2, sb = p.sbR * sx;
+    const ring = Array.from({ length: n }, (_, i) => disc(D / 2 + R * Math.cos(2 * Math.PI * i / n), xh / 2 + R * Math.sin(2 * Math.PI * i / n), dd));
+    const g = final('dottedCircle', { adv: D + 2 * sb, contours: move(ring, sb) }), cx = box(g.contours).cx;
+    g.anchors = { top: [cx, xh], bottom: [cx, 0], ogonek: [cx, 0] };
+  }
+
+  // ----- marks -----
+  const lower = markShapes(p, false), upper = markShapes(p, true);
+  const centre = mono ? 310 : 0;
+  const mark = (name, cs, anchors) => {
+    glyphs[name] = { adv: mono ? 620 : 0, contours: move(mono ? cs : scaled(cs, Math.min(sx, 1.04), 1), centre), anchors, mark: true };
+  };
+  for (const [set, suffix, y] of [[lower, '', xh], [upper, '.case', caph]]) {
+    for (const name of TOP_MARKS) {
+      let cs = move(set.S[name], 0, y + (name === 'ring' || name === 'commaturnedabove' ? set.low : set.gap));
+      let b = box(cs);
+      // the heaviest capital accents close up a little to stay under the ascender line
+      const peak = Math.max(...cs.flatMap((c) => c.segs.flatMap((q) => [q.a[1], q.b[1], q.c1 ? q.c1[1] : 0, q.c2 ? q.c2[1] : 0])));
+      const over = Math.min(Math.max(0, peak - 898), name === 'commaturnedabove' ? 60 : set.gap * .6);
+      if (over) { cs = move(cs, 0, -over); b = box(cs); }
+      mark(name + 'comb' + suffix, cs, { _top: [centre, y], top: [centre, b.y1 - set.gap * .4] });
+    }
+  }
+  for (const name of ['cedilla', 'commaaccent']) {
+    const b = box(lower.S[name]);
+    mark(name + 'comb', lower.S[name], { _bottom: [centre, 0], bottom: [centre, b.y0 + 20] });
+  }
+  mark('ogonekcomb', lower.S.ogonek, { _ogonek: [centre, 0] });
+  mark('caroncomb.alt', move(lower.S.caronalt, 0, asc), {});
+  // spacing forms
+  const side = (p.sbR + p.sbS) / 2 * sx;
+  for (const name of [...TOP_MARKS.filter((n) => n !== 'grave' && n !== 'commaturnedabove'), 'cedilla', 'ogonek']) {
+    const g = glyphs[name + 'comb'], b = box(g.contours), dx = mono ? 0 : side - b.x0;
+    glyphs[name] = { adv: mono ? 620 : b.w + 2 * side, contours: move(g.contours, dx), parts: [[name + 'comb', dx, 0]] };
+  }
+
+  // ----- anchors -----
+  const letters = Object.keys(glyphs).filter((n) => /^[A-Za-z]$/.test(n.split('.')[0]) || ['idotless', 'jdotless', 'AE', 'OE', 'ae', 'oe', 'Oslash', 'oslash', 'Eth', 'Thorn', 'thorn', 'germandbls', 'Germandbls', 'eth', 'Lslash', 'lslash', 'dcroat', 'Hbar', 'hbar'].includes(n));
+  const TOPX = { D: .46, R: .42, P: .42, B: .44, Eth: .5, Thorn: .4 };
+  const OGONEK = { e: .62, U: .62, O: .6, o: .6 };
+  for (const name of letters) {
+    const g = glyphs[name];
+    if (!g.contours.length) continue;
+    const base = name.split('.')[0], b = box(g.contours), isCap = /^[A-Z]/.test(base);
+    const tall = !isCap && b.y1 > xh + 60 && !['i', 'j'].includes(base);
+    const y = isCap ? caph : tall ? b.y1 : xh;
+    const d = Math.max(24, (isCap ? capH : p.H) * .45);
+    const spans = scan(g.contours, y - d);
+    let x = spans.length ? (spans[0][0] + spans[spans.length - 1][1]) / 2 : b.cx;
+    if (TOPX[base]) x = b.x0 + b.w * TOPX[base];
+    if (['idotless', 'i', 'l', 'I', 'L', 'lslash', 'Lslash'].includes(base)) { const s = scan(g.contours, y * .55)[0]; x = (s[0] + s[1]) / 2; }
+    if (['jdotless', 'j'].includes(base)) { const s = scan(g.contours, xh * .6).pop(); x = (s[0] + s[1]) / 2; }
+    const feet = scan(g.contours, d);
+    const xb = feet.length ? (feet[0][0] + feet[feet.length - 1][1]) / 2 : b.cx;
+    let xo = feet.length ? feet[feet.length - 1][1] : b.x1;
+    if (OGONEK[base]) xo = b.x0 + b.w * OGONEK[base];
+    if (['I', 'i', 'idotless'].includes(base)) xo = scan(g.contours, y * .55)[0][1];
+    g.anchors = { top: [x, y], bottom: [xb, 0], ogonek: [xo, 0] };
+    if (isCap || tall) g.tall = true;
+  }
+
+  // ----- accented letters -----
+  const flatten = (parts) => parts.flatMap(([n, dx, dy]) => move(glyphs[n].contours, dx, dy));
+  const compose = (name, base, accent) => {
+    const g = glyphs[base], root = base.split('.')[0], isCap = /^[A-Z]/.test(root);
+    const tall = isCap || g.anchors.top[1] > xh + 1;
+    let parts, adv = g.adv, anchors = { ...g.anchors };
+    const src = ['i', 'j'].includes(root) && accent !== 'ogonek' && accent !== 'commaaccent' && accent !== 'cedilla' ? root + 'dotless' : base;
+    const body = glyphs[src];
+    if (accent === 'caron' && ['d', 'l', 't', 'L'].includes(root)) {
+      const b = box(body.contours), m = glyphs['caroncomb.alt'], bm = box(m.contours);
+      const edge = scan(body.contours, b.y1 - 40).pop()[1];
+      const dx = edge + w(34, 30, 18) * sx - bm.x0, dy = (root === 't' ? b.y1 + 34 : root === 'L' ? caph : b.y1) - asc;
+      parts = [[src, 0, 0], ['caroncomb.alt', dx, dy]];
+      if (mono) { const over = Math.max(0, bm.x1 + dx - 606); parts = parts.map(([n, x, y]) => [n, x - over, y]); }
+      else if (root !== 'L') adv = Math.max(adv, bm.x1 + dx + w(18, 16, 10));
+    } else {
+      let m = accent + 'comb';
+      if (accent === 'commaaccent' && root === 'g') m = 'commaturnedabovecomb';
+      if (tall && glyphs[m + '.case']) m += '.case';
+      const mk = glyphs[m], key = mk.anchors._top ? 'top' : mk.anchors._bottom ? 'bottom' : 'ogonek';
+      const from = body.anchors[key], to = mk.anchors['_' + key];
+      const dx = from[0] - to[0], dy = from[1] - to[1] - (!isCap && tall && key === 'top' && from[1] > caph + 20 ? Math.min(20, from[1] - caph) : 0);
+      parts = [[src, 0, 0], [m, dx, dy]];
+      if (mk.anchors[key]) anchors[key] = [mk.anchors[key][0] + dx, mk.anchors[key][1] + dy];
+    }
+    glyphs[name] = { adv, parts, contours: flatten(parts), anchors, tall: g.tall };
+  };
+  const variants = (base) => Object.keys(glyphs).filter((n) => n.startsWith(base + '.') && glyphs[n].anchors);
+  compose('Oslashacute', 'Oslash', 'acute');
+  compose('oslashacute', 'oslash', 'acute');
+  for (const [cap, list] of Object.entries(ACCENTED)) {
+    for (const base of [cap, cap.toLowerCase()]) {
+      for (const accent of list.split(' ')) {
+        if (accent === '|' || !accent || base === 'i' && accent === 'dotaccent') continue;
+        compose(base + accent, base, accent);
+        for (const alt of variants(base)) compose(base + accent + alt.slice(base.length), alt, accent);
+      }
+    }
+  }
+  {
+    // i with ogonek loses its dot when another accent follows
+    const g = glyphs.iogonek, parts = [['idotless', 0, 0], g.parts[1]];
+    glyphs['iogonek.dotless'] = { adv: g.adv, parts, contours: flatten(parts), anchors: { ...glyphs.idotless.anchors } };
+  }
+}
+
+// True when filled shapes of a glyph lie on top of each other.
+function overlapping(cs) {
+  const edges = [];
+  let y0 = Infinity, y1 = -Infinity;
+  for (const c of wound(cs)) {
+    const pts = flat(c.segs, 12);
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      if (a[1] !== b[1]) edges.push([a, b]);
+      y0 = Math.min(y0, a[1]); y1 = Math.max(y1, a[1]);
+    }
+  }
+  for (let y = y0 + 1.37; y < y1; y += 3) {
+    const hits = [];
+    for (const [a, b] of edges) if ((a[1] <= y) !== (b[1] <= y)) hits.push([a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]), b[1] > a[1] ? 1 : -1]);
+    hits.sort((m, n) => m[0] - n[0]);
+    let wind = 0;
+    for (let i = 0; i < hits.length - 1; i++) {
+      wind += hits[i][1];
+      if (Math.abs(wind) > 1 && hits[i + 1][0] - hits[i][0] > .75) return true;
+    }
+  }
+  return false;
+}
+
+function shiftTo(g, adv) {
+  const dx = (adv - g.adv) / 2;
+  return { adv, contours: move(g.contours, dx) };
+}
+
+// Kerning plan. Each letter shares its pairs with its alternates and accented
+// forms. Accents that would run into a neighbour get their own value.
+function kernPlan(p, glyphs, kern) {
+  const names = Object.keys(glyphs);
+  const accentOf = (n) => { const g = glyphs[n]; return g.parts && g.parts.length === 2 && /comb/.test(g.parts[1][0]) ? n[0] : null; };
+  const caronAlt = (n) => glyphs[n].parts?.[1]?.[0] === 'caroncomb.alt';
+  const E1 = { ae: 'e', oe: 'e', AE: 'E', OE: 'E', Oslash: 'O', oslash: 'o', idotless: 'i', jdotless: 'j', Eth: 'D', Dcroat: 'D', idotaccent: 'i', Tbar: 'T', tbar: 't', IJ: 'J', ij: 'j' };
+  const E2 = { ae: 'a', oe: 'o', AE: 'A', OE: 'O', Oslash: 'O', oslash: 'o', idotless: 'i', jdotless: 'j', idotaccent: 'i', Tbar: 'T', tbar: 't', IJ: 'I', ij: 'i', Ldot: 'L', ldot: 'l' };
+  const root = (n, side) => {
+    const stem = n.split('.')[0];
+    if (/^[A-Za-z]$/.test(stem)) return stem;
+    if (accentOf(n)) return side === 1 && caronAlt(n) ? null : accentOf(n);
+    return (side === 1 ? E1 : E2)[n] || null;
+  };
+  const groups = {};
+  for (const n of names) for (const side of [1, 2]) {
+    const r = root(n, side);
+    if (r) (groups[`public.kern${side}.${r}`] ??= []).push(n);
+  }
+  const table = new Map(), key = (l, r) => l + ' ' + r;
+  const set = (l, r, v) => table.set(key(l, r), [l, r, v]);
+  const value = (a, b) => {
+    const l = root(a, 1), r = root(b, 2), L = l && `public.kern1.${l}`, R = r && `public.kern2.${r}`;
+    for (const k of [key(a, b), R && key(a, R), L && key(L, b), L && R && key(L, R)]) if (k && table.has(k)) return table.get(k)[2];
+    return 0;
+  };
+  for (const [pair, v] of Object.entries(kern)) {
+    const [f, s] = pair, l = `public.kern1.${f}`, r = `public.kern2.${s}`;
+    set(l, r, v);
+    if ('gqj'.includes(f) && s === 'j') {
+      // The returning j needs room under a descender. Short forms do not.
+      for (const n of groups[r]) {
+        const kind = n.includes('.') ? n.split('.').pop() : '';
+        if (['step', 'shelf', 'plain', 'dot'].includes(kind)) set(l, n, 0);
+        else if (n === 'j') set(l, n, Math.round(v * .55));
+      }
+    }
+  }
+  if (!glyphs.acutecomb || p.mono) return { groups: p.mono ? {} : groups, pairs: p.mono ? [] : [...table.values()] };
+
+  const cache = {};
+  const profile = (n) => {
+    if (cache[n]) return cache[n];
+    const L = {}, R = {};
+    for (let y = -260; y <= 900; y += 20) {
+      const s = scan(glyphs[n].contours, y + .5);
+      if (s.length) { L[y] = s[0][0]; R[y] = s[s.length - 1][1]; }
+    }
+    return (cache[n] = { L, R, adv: glyphs[n].adv });
+  };
+  const gap = (a, b) => {
+    const A = profile(a), B = profile(b);
+    let best = Infinity;
+    for (const y in A.R) for (const dy of [-20, 0, 20]) {
+      const l = B.L[+y + dy];
+      if (l !== undefined) best = Math.min(best, A.adv - A.R[y] + l);
+    }
+    return best;
+  };
+  const floor = Math.max(14, p.w3(30, 28, 18));
+  // d, l and t with a caron: let a following short letter sit under it
+  const short = 'aceghmnopqrsuvwxyz'.split('');
+  for (const n of names.filter(caronAlt)) {
+    if (n[0] === 'L') continue;
+    const extra = glyphs[n].adv - glyphs[glyphs[n].parts[0][0]].adv;
+    if (extra < 4) continue;
+    for (const r of short) {
+      const tuck = Math.min(extra * .9, gap(n, r) - floor);
+      if (tuck > 3) set(n, `public.kern2.${r}`, -Math.round(tuck));
+    }
+  }
+  // accents that reach past their letter
+  const letters = names.filter((n) => root(n, 1) || root(n, 2) || glyphs[n].anchors && !glyphs[n].mark);
+  const wide = names.filter((n) => {
+    const g = glyphs[n];
+    if (!accentOf(n)) return false;
+    const base = box(glyphs[g.parts[0][0]].contours), all = box(g.contours);
+    return all.x0 < base.x0 - 8 || all.x1 > base.x1 + 8 || all.y1 > base.y1 + 20;
+  });
+  const fix = (a, b) => {
+    const k = value(a, b), g = gap(a, b) + k;
+    const plain = gap(glyphs[a].parts && accentOf(a) ? glyphs[a].parts[0][0] : a, glyphs[b].parts && accentOf(b) ? glyphs[b].parts[0][0] : b) + k;
+    const need = Math.min(plain, floor);
+    if (g < need - 1) set(a, b, Math.round(k + need - g));
+  };
+  for (const x of wide) for (const n of letters) { fix(n, x); fix(x, n); }
+  return { groups, pairs: [...table.values()] };
+}
+
+export function draw(style, wght) {
+  const out = core(style, wght);
+  if (RELEASE.has(style)) latin(style, wght, out);
+  const { p, glyphs, kern } = out;
+  if (RELEASE.has(style)) for (const g of Object.values(glyphs)) if (g.contours.length && overlapping(g.contours)) g.overlap = true;
+  return { glyphs, kern, kerning: kernPlan(p, glyphs, kern) };
 }
