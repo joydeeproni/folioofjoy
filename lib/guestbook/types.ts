@@ -4,11 +4,17 @@ import type { StampFont } from './greetings';
 // The stamp designs. 'postal' is the original ring stamp; 'passport' and
 // 'globe' come from the Tactile Create V3 Figma (node 451:6770) and are built on
 // Google Sans Flex's wdth axis plus the shared continents mask. 'bengali' is the
-// per-country pixel stamp from vendor/bengali-pixel-stamps, and the only one new
-// presses get — the other three stay so stamps already in the book still render.
-export type StampStyle = 'postal' | 'passport' | 'globe' | 'bengali';
+// per-country pixel stamp from vendor/bengali-pixel-stamps. 'souvenir' is the
+// station-stamp scene drawn for the hundred countries in
+// lib/guestbook/souvenir-dies.ts, in three sizes.
+//
+// A new press gets the souvenir of its country, or the Bengali stamp where no
+// souvenir has been drawn — see lib/guestbook/souvenir.ts. The other three stay
+// so stamps already in the book still render.
+export type StampStyle = 'postal' | 'passport' | 'globe' | 'bengali' | 'souvenir';
+// The four that print in one fixed square; the stamp lab lists these.
 export const STAMP_STYLES: StampStyle[] = ['postal', 'passport', 'globe', 'bengali'];
-export const NEW_STAMP_STYLE: StampStyle = 'bengali';
+export type SouvenirSize = 'regular' | 'small' | 'compact';
 
 // A single stamp pressed into the guestbook.
 export interface Stamp {
@@ -30,8 +36,10 @@ export interface Stamp {
   line: string;
   /** Which font tier can set `hello`; see lib/guestbook/greetings.ts. */
   font: StampFont;
-  /** Which of the three designs to press. */
+  /** Which design to press. */
   style: StampStyle;
+  /** Which die of a souvenir stamp was pressed. Only set for that style. */
+  size?: SouvenirSize;
   /** ISO date of the press; rendered as the date in the stamp's middle. */
   at: string;
 }

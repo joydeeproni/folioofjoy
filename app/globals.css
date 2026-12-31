@@ -73,6 +73,35 @@ body {
   font-display: swap;
 }
 @font-face {
+  font-family: 'Padma Box';
+  src: url('/fonts/PadmaBox-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Padma Pixel Proof';
+  src: url('/fonts/PadmaPixelProof-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+/* The lettering of the guestbook's souvenir stamps. These cuts keep Bengali
+   vowel marks but omit the joining headline. */
+@font-face {
+  font-family: 'Padma Stamp';
+  src: url('/fonts/PadmaStamp-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Padma Stamp Condensed';
+  src: url('/fonts/PadmaStampCondensed-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Padma Stamp Wide';
+  src: url('/fonts/PadmaStampWide-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+@font-face {
   font-family: 'Geist Pixel';
   src: url('/fonts/GeistPixel-Regular.ttf') format('truetype');
   font-weight: 400;
@@ -166,6 +195,7 @@ body {
   /* Geist Pixel is the display / heading face. Labor Union (trialled here)
      stays registered above if we want it back. */
   --font-pixel: 'Geist Pixel', monospace;
+  --font-padma: 'Padma Pixel Proof', 'Geist Pixel', monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -411,38 +441,6 @@ body {
   to   { stroke-dashoffset: 0; }
 }
 .animate-knob-fill { animation: knob-fill 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-
-/* Guestbook page-turn. The leaf rotates about the spine edge and dims as it goes
-   over, so the flip reads as paper catching light rather than a sliding panel.
-   See components/about/notebook.tsx. */
-@keyframes nb-turn-next {
-  from {
-    transform: translateZ(3px) rotateY(0deg);
-    filter: brightness(1);
-  }
-  to {
-    transform: translateZ(3px) rotateY(-172deg);
-    filter: brightness(0.35);
-  }
-}
-@keyframes nb-turn-prev {
-  from {
-    transform: translateZ(3px) rotateY(0deg);
-    filter: brightness(1);
-  }
-  to {
-    transform: translateZ(3px) rotateY(172deg);
-    filter: brightness(0.35);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  @keyframes nb-turn-next {
-    from, to { transform: translateZ(3px); filter: brightness(1); }
-  }
-  @keyframes nb-turn-prev {
-    from, to { transform: translateZ(3px); filter: brightness(1); }
-  }
-}
 
 /* Display-face spacing, tuned live from the "Display font · everywhere" dialkit
    panel (components/dev/display-font-dials.tsx), which writes these vars onto
