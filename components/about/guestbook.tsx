@@ -273,9 +273,7 @@ export function Guestbook({
       {/* Reserve the invitation's wrapped height so the paper stays put on contact. */}
       <p className="grid max-w-2xl pb-5 font-sans text-base md:text-lg" style={{ color: MUTED }}>
         <span className="col-start-1 row-start-1" style={{ visibility: data?.mine || data?.full ? 'hidden' : undefined }}>
-          {data
-            ? `Press anywhere to leave your mark. Yours will read “${data.preview.line}”.`
-            : 'Press anywhere to leave your mark.'}
+          Press anywhere to leave your mark. You’ll get the stamp for your country.
         </span>
         {(data?.mine || data?.full) && (
           <span className="col-start-1 row-start-1">
