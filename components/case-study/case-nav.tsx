@@ -19,7 +19,7 @@ export function CaseNav({ slug }: { slug: string }) {
           <span className="font-mono uppercase tracking-widest text-[11px]" style={{ color: MUTED }}>
             ← Previous
           </span>
-          <div className="mt-2 font-sans text-2xl md:text-3xl tracking-tight transition-colors group-hover:text-[#2CA152]">
+          <div className="mt-2 font-heading text-2xl md:text-3xl tracking-tight transition-colors group-hover:text-[#2CA152]">
             <LeanText text={prev.title} />
           </div>
         </SiteLink>
@@ -31,7 +31,7 @@ export function CaseNav({ slug }: { slug: string }) {
           <span className="font-mono uppercase tracking-widest text-[11px]" style={{ color: MUTED }}>
             Next →
           </span>
-          <div className="mt-2 font-sans text-2xl md:text-3xl tracking-tight transition-colors group-hover:text-[#2CA152]">
+          <div className="mt-2 font-heading text-2xl md:text-3xl tracking-tight transition-colors group-hover:text-[#2CA152]">
             <LeanText text={next.title} />
           </div>
         </SiteLink>

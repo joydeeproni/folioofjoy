@@ -2,27 +2,17 @@
 
 import { hexFor } from '@/lib/guestbook/types';
 import type { Stamp } from '@/lib/guestbook/types';
-import { SCRIPT_FONTS } from './stamp-fonts';
+import { SCRIPT_FONTS, STAMP_MONO } from './stamp-fonts';
 
-// The two Google Sans Flex stamp designs from Tactile Create V3 (Figma node
+// The two stamp designs from Tactile Create V3 (Figma node
 // 451:6770): a square "passport" page with a world map, and a solid "globe"
 // disc. Both are SVG on a 0–100 viewBox so they drop into the same slot as the
 // original postal stamp.
 //
 // Geometry is transposed from the 715px Figma artboard — every offset below is
 // that design's pixel value over 715, which is why the numbers look arbitrary.
-//
-// TYPE. Google Sans Flex is variable, and these designs lean on its `wdth` axis
-// rather than on weight: the big greeting runs wide (112) while the meta rows run
-// condensed (50 on the square, 39 on the disc). Those aren't decorative — they're
-// what makes a long date and a country name fit one line. GRAD/ROND are pinned to
-// 0 to match the design.
-const FLEX = "var(--font-google-sans-flex), 'Google Sans Flex', system-ui, sans-serif";
-const flex = (wdth: number) => ({
-  fontFamily: FLEX,
-  fontVariationSettings: `"GRAD" 0, "ROND" 0, "wdth" ${wdth}`,
-  fontWeight: 500,
-});
+
+const metaStyle = { fontFamily: STAMP_MONO, fontWeight: 500 };
 
 // Both bits of Figma artwork are reduced to white-on-transparent so they work as
 // SVG luminance masks and can be painted any colour — the alternative would be
@@ -51,14 +41,9 @@ function ArtMask({
   );
 }
 
-// The greeting can be any script, so it still routes through the same font tiers
-// as the postal stamp — Google Sans Flex has no Devanagari or CJK either.
-function greetingStyle(stamp: Stamp, wdth: number) {
+function greetingStyle(stamp: Stamp) {
   const tier = SCRIPT_FONTS[stamp.font] ?? SCRIPT_FONTS.pixel;
-  const latin = stamp.font === 'pixel' || stamp.font === 'sans';
-  return latin
-    ? flex(wdth)
-    : { fontFamily: tier.family, fontWeight: 600, letterSpacing: `${tier.tracking}px` };
+  return { fontFamily: tier.family, fontWeight: 600, letterSpacing: `${tier.tracking}px` };
 }
 
 function pressDate(iso: string): string {
@@ -68,14 +53,9 @@ function pressDate(iso: string): string {
     .toUpperCase()} ${d.getUTCFullYear()}`;
 }
 
-// Place names vary from 'UK' to 'MAGYARORSZÁG'. Measured across all 64 countries,
-// only Hungary collided with the date on the globe (by 1.8 units at 5.4), so the
-// long tail steps down rather than every stamp paying for the worst case.
-function metaSize(text: string, base: number): number {
-  const n = text.length;
-  if (n > 11) return base * 0.82;
-  if (n > 9) return base * 0.9;
-  return base;
+// Mono advances 0.62em. Reserve a gap between the date and the country.
+function metaSize(text: string, base: number, available: number): number {
+  return Math.min(base, available / (0.62 * Math.max(1, [...text].length)));
 }
 
 // Long greetings would run past the edge at the design's size, so the big line
@@ -126,24 +106,20 @@ export function PassportStamp({ stamp, uid }: { stamp: Stamp; uid: string }) {
 
       <g fill={hex} filter="url(#gb-ink-soft)">
         {/* The greeting, right-aligned and wide. */}
-        <text x="94" y="74.5" textAnchor="end" fontSize={helloSize(stamp.hello, 11.3)} style={greetingStyle(stamp, 112)}>
+        <text x="94" y="74.5" textAnchor="end" fontSize={helloSize(stamp.hello, 11.3)} style={greetingStyle(stamp)}>
           {stamp.hello}
         </text>
         {/* Meta rows, condensed so a full date fits one line. */}
-        <text x="4.6" y="82.5" fontSize="6" style={flex(50)}>
+        <text x="4.6" y="82.5" fontSize="6" style={metaStyle}>
           {pressDate(stamp.at)}
         </text>
-        <text x="95.4" y="82.5" textAnchor="end" fontSize={metaSize(stamp.place, 6)} style={flex(50)}>
+        <text x="95.4" y="82.5" textAnchor="end" fontSize={metaSize(stamp.place, 6, 45)} style={metaStyle}>
           {stamp.place}
         </text>
-        {/* Bottom row is three items across the full width, so it's sized to the
-            measured run lengths rather than the design's: FOLIOOFJOY alone is 32.8
-            units at size 6, which left no room for GUEST BOOK beside it. At 5.2 it
-            runs to ~33, clearing the 38 where GUEST BOOK starts. */}
-        <text x="4.6" y="90.9" fontSize="5.2" style={flex(50)}>
+        <text x="4.6" y="90.9" fontSize="4.8" style={metaStyle}>
           FOLIOOFJOY
         </text>
-        <text x="38" y="90.9" fontSize="5.2" style={flex(50)}>
+        <text x="38" y="90.9" fontSize="4.8" style={metaStyle}>
           GUEST BOOK
         </text>
         {/* Bengali brand mark from the design — Joy's own line, not the visitor's
@@ -164,7 +140,7 @@ export function PassportStamp({ stamp, uid }: { stamp: Stamp; uid: string }) {
 
 export function GlobeStamp({ stamp, uid }: { stamp: Stamp; uid: string }) {
   const hex = hexFor(stamp.color);
-  const meta = { fontSize: 5.4, y: 82.5 };
+  const meta = { fontSize: 4.5, y: 82.5 };
   // The land and the lettering are knocked clean out of the disc rather than
   // painted the design's off-white: the notebook is dark, so an off-white fill read
   // as a sticker laid on the page. Holes let the paper — or whatever stamp is
@@ -192,25 +168,25 @@ export function GlobeStamp({ stamp, uid }: { stamp: Stamp; uid: string }) {
           y="74.5"
           textAnchor="middle"
           fontSize={helloSize(stamp.hello, 11.3)}
-          style={greetingStyle(stamp, 112)}
+          style={greetingStyle(stamp)}
         >
           {stamp.hello}
         </text>
         {/* The design sets these as one justified row inside a fixed width; at
             stamp scale two anchored texts hold the same rhythm more reliably. */}
-        <text x="18" y={meta.y} fontSize={meta.fontSize} style={flex(39)}>
+        <text x="18" y={meta.y} fontSize={meta.fontSize} style={metaStyle}>
           {pressDate(stamp.at)}
         </text>
         <text
           x="82"
           y={meta.y}
           textAnchor="end"
-          fontSize={metaSize(stamp.place, meta.fontSize)}
-          style={flex(39)}
+          fontSize={metaSize(stamp.place, meta.fontSize, 30)}
+          style={metaStyle}
         >
           {stamp.place}
         </text>
-        <text x="50" y="90.9" textAnchor="middle" fontSize="6" style={flex(39)}>
+        <text x="50" y="90.9" textAnchor="middle" fontSize="6" style={metaStyle}>
           FOLIOOFJOY
         </text>
       </g>

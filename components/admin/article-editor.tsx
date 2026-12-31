@@ -101,7 +101,7 @@ export function ArticleEditor({ initial }: { initial: EditableArticle }) {
           {initial.number && <span className="font-pixel text-base mt-3" style={{ opacity: 0.5 }}>{initial.number}</span>}
           <h1
             ref={titleRef} contentEditable suppressContentEditableWarning data-ph="Title"
-            className="editable font-sans font-medium text-6xl md:text-8xl leading-[0.95] tracking-tight"
+            className="editable font-heading font-medium text-6xl md:text-8xl leading-[0.95] tracking-tight"
           >{initial.title}</h1>
         </div>
 
@@ -141,7 +141,7 @@ export function ArticleEditor({ initial }: { initial: EditableArticle }) {
 
           {/* Center — subhead + body (editable) */}
           <div>
-            <h2 ref={subheadRef} contentEditable suppressContentEditableWarning data-ph="Subhead" className="editable font-sans font-medium text-3xl mb-6 tracking-tight">{initial.subhead}</h2>
+            <h2 ref={subheadRef} contentEditable suppressContentEditableWarning data-ph="Subhead" className="editable font-heading font-medium text-3xl mb-6 tracking-tight">{initial.subhead}</h2>
             <div ref={bodyRef} contentEditable suppressContentEditableWarning className="ce-body max-w-[66ch]" />
           </div>
 

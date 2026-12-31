@@ -36,12 +36,10 @@ export const theme: ThemeDocument = {
         "lineHeight": 16.519
       }
     },
-    // Site fonts in place of the theme's Timeless Grotesk (Joy's call): Galeria
-    // for display + body, Praktikal for data. Weights, sizes, leading and
-    // tracking stay the theme's. The faces are registered in app/globals.css.
+    // Use the site's Type of Joy families with the theme's original scales.
     "fonts": {
       "body": {
-        "family": "\"Galeria\", sans-serif",
+        "family": "\"Type of Joy Text\", sans-serif",
         "weights": {
           "heavy": 600,
           "medium": 500,
@@ -49,7 +47,7 @@ export const theme: ThemeDocument = {
         }
       },
       "data": {
-        "family": "\"Praktikal\", monospace",
+        "family": "\"Type of Joy Text\", sans-serif",
         "weights": {
           "heavy": 600,
           "medium": 500,
@@ -57,7 +55,7 @@ export const theme: ThemeDocument = {
         }
       },
       "display": {
-        "family": "\"Galeria\", sans-serif",
+        "family": "\"Type of Joy Display\", sans-serif",
         "weights": {
           "heavy": 600,
           "medium": 500,

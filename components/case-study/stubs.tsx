@@ -31,7 +31,7 @@ function makeStub(cfg: StubConfig) {
         title={cfg.title}
         header={
           <header className="pt-24 pb-4 md:pt-16">
-            <h1 className="font-sans font-medium text-5xl md:text-7xl leading-[0.95] tracking-tight" style={{ color: '#EDEAE0' }}>
+            <h1 className="font-heading font-medium text-5xl md:text-7xl leading-[0.95] tracking-tight" style={{ color: '#EDEAE0' }}>
               {cfg.title}
             </h1>
             <p className="mt-6 max-w-[34ch] font-sans text-xl md:text-2xl leading-snug text-balance" style={{ color: '#EDEAE0' }}>
@@ -163,8 +163,9 @@ export const FolioOfJoy = makeStub({
     },
     {
       heading: 'Type, colour, motion',
-      note: 'The editorial dark system, the pixel / mono / sans trio, the dither reveal. — content coming.',
-      ascii: `  Galeria  .  Praktikal  .  Geist Pixel
+      note: 'The editorial dark system, the Type of Joy family, the dither reveal. — content coming.',
+      ascii: `            Type of Joy
+  Text / Display / Mono / Chunky
   ------ one green accent ------
   dither reveal   :::::.....`,
     },

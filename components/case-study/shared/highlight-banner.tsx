@@ -67,7 +67,7 @@ export function HighlightBanner({
               {eyebrow}
             </p>
           )}
-          <h2 className="mb-4 font-sans font-medium text-2xl md:text-3xl tracking-tight" style={{ color: FG }}>
+          <h2 className="mb-4 font-heading font-medium text-2xl md:text-3xl tracking-tight" style={{ color: FG }}>
             {title}
           </h2>
           <p className="max-w-[60ch] font-sans text-lg leading-relaxed" style={{ color: MUTED }}>

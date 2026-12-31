@@ -2,11 +2,10 @@ import { BRAND, BRAND_ORDER, type BrandColor } from '@/lib/brand';
 import type { StampFont } from './greetings';
 
 // The stamp designs. 'postal' is the original ring stamp; 'passport' and
-// 'globe' come from the Tactile Create V3 Figma (node 451:6770) and are built on
-// Google Sans Flex's wdth axis plus the shared continents mask. 'bengali' is the
-// per-country pixel stamp from vendor/bengali-pixel-stamps. 'souvenir' is the
-// station-stamp scene drawn for the hundred countries in
-// lib/guestbook/souvenir-dies.ts, in three sizes.
+// 'globe' come from the Tactile Create V3 Figma (node 451:6770) and share
+// the continents mask. 'bengali' is the per-country pixel stamp from
+// vendor/bengali-pixel-stamps. 'souvenir' is the station-stamp scene drawn for
+// the hundred countries in lib/guestbook/souvenir-dies.ts, in three sizes.
 //
 // A new press gets the souvenir of its country, or the Bengali stamp where no
 // souvenir has been drawn — see lib/guestbook/souvenir.ts. The other three stay

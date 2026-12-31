@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+@import '../styles/type-of-joy.css';
 
 /* Classic (non-overlay) scrollbars are ~7-17px wide and counted in 100vw, so
    any full-bleed section sized off 100vw (see FULL_BLEED/SHELF in
@@ -16,74 +17,6 @@ body {
   overflow-x: clip;
 }
 
-@font-face {
-  font-family: 'Praktikal';
-  src: url('/fonts/APK-Praktikal-Light.otf') format('opentype');
-  font-weight: 300;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Praktikal';
-  src: url('/fonts/APK-Praktikal-Regular.otf') format('opentype');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Praktikal';
-  src: url('/fonts/APK-Praktikal-Bold.otf') format('opentype');
-  font-weight: 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Galeria';
-  src: url('/fonts/APK-Galeria-Regular.otf') format('opentype');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Galeria';
-  src: url('/fonts/APK-Galeria-Medium.otf') format('opentype');
-  font-weight: 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Galeria';
-  src: url('/fonts/APK-Galeria-Regular-Italic.otf') format('opentype');
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Galeria';
-  src: url('/fonts/APK-Galeria-Medium-Italic.otf') format('opentype');
-  font-weight: 500;
-  font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Galeria';
-  src: url('/fonts/APK-Galeria-Thin.otf') format('opentype');
-  font-weight: 100;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Galeria';
-  src: url('/fonts/APK-Galeria-Light.otf') format('opentype');
-  font-weight: 300;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Padma Box';
-  src: url('/fonts/PadmaBox-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Padma Pixel Proof';
-  src: url('/fonts/PadmaPixelProof-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-display: swap;
-}
 /* The lettering of the guestbook's souvenir stamps. These cuts keep Bengali
    vowel marks but omit the joining headline. */
 @font-face {
@@ -101,30 +34,17 @@ body {
   src: url('/fonts/PadmaStampWide-Regular.ttf') format('truetype');
   font-display: swap;
 }
-@font-face {
-  font-family: 'Geist Pixel';
-  src: url('/fonts/GeistPixel-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-display: swap;
-}
-/* Cabinet Grotesk Black (Fontshare, ITF Free Font License): heading-face
-   variant, see .display-heading below. */
+/* Latin lettering some of the stamp drawings were cut with. Nothing else on
+   the site uses these two. */
 @font-face {
   font-family: 'Cabinet Grotesk';
   src: url('/fonts/CabinetGrotesk-Black.woff2') format('woff2');
   font-weight: 900;
   font-display: swap;
 }
-/* MC Delorme (Joy's file, single Regular): heading-face variant. */
 @font-face {
-  font-family: 'MC Delorme';
-  src: url('/fonts/MCDelorme.ttf') format('truetype');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Labor Union';
-  src: url('/fonts/LaborUnion-Small.otf') format('opentype');
+  font-family: 'Geist Pixel';
+  src: url('/fonts/GeistPixel-Regular.ttf') format('truetype');
   font-weight: 400;
   font-display: swap;
 }
@@ -188,14 +108,6 @@ body {
   --color-brand-green: var(--brand-green);
   --color-brand-yellow: var(--brand-yellow);
 
-  --font-sans: 'Galeria', sans-serif;
-  --font-mono: 'Praktikal', monospace;
-  --font-heading: 'Praktikal', sans-serif;
-  --font-body: 'Galeria', sans-serif;
-  /* Geist Pixel is the display / heading face. Labor Union (trialled here)
-     stays registered above if we want it back. */
-  --font-pixel: 'Geist Pixel', monospace;
-  --font-padma: 'Padma Pixel Proof', 'Geist Pixel', monospace;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -455,48 +367,72 @@ html[data-pixel-leading] .font-pixel {
   line-height: var(--pixel-leading);
 }
 
-/* Homepage hero quote: components/home/center-stage.tsx sets these vars from
-   its dial. Portrait screens get their own size / measure / alignment. */
+/* Center the swing over the quote, including during word animations.
+   The canvas has a 320 × 260 layout box plus transparent walk-in margins. */
+.hero-stage {
+  --stage-height: calc(100dvh - var(--sat) - var(--sab) - 168px);
+  --swing-width: min(45vw, var(--stage-height) * 0.78, 45rem);
+  padding-block: var(--sat) var(--sab);
+}
+.hero-swing {
+  width: var(--swing-width);
+}
+/* Keep links above the swing's tap target and the pointer-transparent art
+   above both. The rest of the quote leaves the swing playable. */
+.hero-quote > span:has(a) {
+  position: relative;
+  z-index: 1;
+}
+.hero-swing canvas {
+  position: relative;
+  z-index: 2;
+}
+.hero-swing[data-playing] {
+  width: min(88vw, 75dvh, 45rem);
+  transition-property: transform, scale, opacity, width;
+}
 .hero-quote {
-  font-size: var(--q-size);
+  /* Four lines at 1.06 leading fit between the navigation and Work link. */
+  font-size: min(var(--q-size), var(--stage-height) * 0.22);
   max-width: var(--q-measure);
   text-align: var(--q-align);
+  text-align-last: var(--q-align);
+  text-wrap: balance;
+}
+@media (width < 48rem) {
+  .hero-stage {
+    --stage-height: calc(100dvh - var(--sat) - var(--sab) - 198px);
+  }
 }
 @media (orientation: portrait) {
+  .hero-stage {
+    --swing-width: min(86vw, var(--stage-height) * 0.62, 45rem);
+  }
   .hero-quote {
-    font-size: var(--q-size-p);
+    font-size: min(var(--q-size-p), var(--stage-height) * 0.22);
     max-width: var(--q-measure-p);
     text-align: var(--q-align-p);
+    text-align-last: var(--q-align-p);
   }
 }
 
-/* Heading face. `.display-heading` marks the display headings (About lede,
-   the home preview words) — not post numbers or drop caps, which stay on
-   Geist Pixel. Default (no attribute, and production): MC Delorme, uppercase.
-   The dev "Display font · everywhere" dialkit panel can try the other faces
-   via html[data-heading-face]. Unlayered, so these win over Tailwind's
-   font-pixel / font-light utilities. */
-:root {
-  --heading-face: 'MC Delorme', sans-serif;
-}
-html[data-heading-face='pixel'] {
-  --heading-face: 'Geist Pixel', monospace;
-}
-html[data-heading-face='serif'] {
-  --heading-face: var(--font-geist-serif), 'Times New Roman', serif;
-}
-html[data-heading-face='cabinet'] {
-  --heading-face: 'Cabinet Grotesk', sans-serif;
-}
+/* About lede and homepage previews. The dev dial can switch families. */
 .display-heading {
-  font-family: var(--heading-face);
-  font-weight: 400;
+  font-family: 'Type of Joy Display', sans-serif;
+  font-weight: 750;
   text-transform: uppercase;
 }
-html[data-heading-face='pixel'] .display-heading,
-html[data-heading-face='serif'] .display-heading {
+html[data-heading-face='mono'] .display-heading {
+  font-family: 'Type of Joy Mono', monospace;
+  font-weight: 500;
   text-transform: none;
 }
-html[data-heading-face='cabinet'] .display-heading {
+html[data-heading-face='text'] .display-heading {
+  font-family: 'Type of Joy Text', sans-serif;
+  font-weight: 500;
+  text-transform: none;
+}
+html[data-heading-face='chunky'] .display-heading {
+  font-family: 'Type of Joy Chunky', sans-serif;
   font-weight: 900;
 }

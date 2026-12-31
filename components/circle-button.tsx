@@ -8,7 +8,7 @@ import { BRAND } from '@/lib/brand';
 
 // Circular action button (back / view live / explore / read case study / game actions).
 // Two states:
-//   default — dark disc, short yellow label (Praktikal bold, left-aligned,
+//   default — dark disc, short yellow label (Type of Joy Mono bold, left-aligned,
 //             6 characters MAX — longer labels are truncated with a dev warning);
 //   hover   — brand-yellow disc with the full text spinning around the centre.
 // Touch devices never hover: Tailwind v4 gates hover: to hover-capable devices,
@@ -65,8 +65,8 @@ export function CircleButton({
   // grow out of their corner (top-left origin) while hovered/pressed.
   const tiny = size < 48;
   // SpinningText's radius is in ch of its own font — aim the ring of letters
-  // at ~74% of the disc radius (Praktikal advance ≈ 0.6em).
-  const arcRadius = (size * 0.37) / (arcSize * 0.6);
+  // at ~74% of the disc radius (Type of Joy Mono advance = 0.62em).
+  const arcRadius = (size * 0.37) / (arcSize * 0.62);
 
   const commonProps = {
     onClick,

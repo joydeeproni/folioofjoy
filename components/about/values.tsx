@@ -154,7 +154,7 @@ export function Values({ values }: { values: AboutValue[] }) {
                 active={activeValue === index}
               />
               <div>
-                <h3 className="font-sans text-lg md:text-xl">{value.title}</h3>
+                <h3 className="font-heading text-lg md:text-xl">{value.title}</h3>
                 <p
                   className="mt-2 font-sans text-base md:text-lg leading-relaxed text-pretty"
                   style={{ color: MUTED }}
