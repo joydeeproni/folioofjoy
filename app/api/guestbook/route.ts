@@ -3,10 +3,10 @@ import { NextResponse } from 'next/server';
 import { countryOf, visitorHash } from '@/lib/visitor';
 import { greetingFor } from '@/lib/guestbook/greetings';
 import { safeStampPosition } from '@/lib/guestbook/layout';
+import { hasSouvenir, placeSouvenir } from '@/lib/guestbook/souvenir';
 import { pageCounts, readPage, writeStamp } from '@/lib/guestbook/store';
 import {
   MAX_PAGES,
-  NEW_STAMP_STYLE,
   PAGE_CAPACITY,
   stampColor,
   stampRotation,
@@ -24,6 +24,17 @@ function firstOpenPage(counts: Map<number, number>): number | null {
 }
 
 const visualSeed = (visitor: string, page: number) => `${visitor}:p${page}`;
+
+// A country with a souvenir stamp gets it, pressed nearly straight because its
+// lettering is meant to be read. Everyone else gets the Bengali pixel stamp.
+function lookFor(country: string, seed: string) {
+  const souvenir = hasSouvenir(country);
+  return {
+    style: souvenir ? ('souvenir' as const) : ('bengali' as const),
+    rot: stampRotation(seed, souvenir ? 8 : 16),
+    color: stampColor(seed),
+  };
+}
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -55,9 +66,7 @@ export async function GET(req: Request) {
         preview: {
           country,
           ...greetingFor(country),
-          color: stampColor(seed),
-          style: NEW_STAMP_STYLE,
-          rot: stampRotation(seed),
+          ...lookFor(country, seed),
         },
       },
       { headers: { 'cache-control': 'no-store' } },
@@ -105,22 +114,19 @@ export async function POST(req: Request) {
     // Visitor hash is the id's suffix so the per-page check above needs no
     // second index and no stored IP.
     const id = `${Date.now().toString(36)}-${randomUUID().slice(0, 8)}-${visitor}`;
-    const seed = visualSeed(visitor, page);
-    const rot = stampRotation(seed);
-    const position = safeStampPosition(
-      typeof x === 'number' ? x : 0.5,
-      typeof y === 'number' ? y : 0.5,
-      rot,
-    );
+    const look = lookFor(country, visualSeed(visitor, page));
+    const px = typeof x === 'number' ? x : 0.5;
+    const py = typeof y === 'number' ? y : 0.5;
+    const position =
+      look.style === 'souvenir'
+        ? placeSouvenir(country, px, py, look.rot, existing)
+        : safeStampPosition(px, py, look.rot);
 
     const stamp: Stamp = {
       id,
       page,
-      x: position.x,
-      y: position.y,
-      rot,
-      color: stampColor(seed),
-      style: NEW_STAMP_STYLE,
+      ...position,
+      ...look,
       country,
       hello: g.hello,
       place: g.place,

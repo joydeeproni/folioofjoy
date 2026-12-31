@@ -154,3 +154,28 @@
 @media (prefers-reduced-motion: reduce) {
   .lab-card { transition: none; }
 }
+
+/* The global display-face dials obscure this full-width print proof. */
+body:has(.stamp-editions) .dialkit-root {
+  display: none;
+}
+
+/* The other Padma Stamp faces are in app/globals.css: the guestbook prints with them. */
+@font-face {
+  font-family: 'Padma Stamp Pixel';
+  src: url('/fonts/PadmaStampPixel-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+/* Bengali proof faces, shown only in the lettering labs. */
+@font-face {
+  font-family: 'Padma Box';
+  src: url('/fonts/PadmaBox-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Padma Pixel Proof';
+  src: url('/fonts/PadmaPixelProof-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
