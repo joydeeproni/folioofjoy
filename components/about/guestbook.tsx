@@ -21,6 +21,8 @@ interface PageData {
   full: boolean;
   totalStamps: number;
   firstOpenPage: number | null;
+  /** Server-computed: the first page with room that this visitor has not signed. */
+  landingPage: number | null;
   /** Server-computed: has this visitor already signed this page? */
   mine: boolean;
   preview: Greeting & Pick<Stamp, 'country' | 'color' | 'style' | 'rot'>;
@@ -134,8 +136,6 @@ export function Guestbook({
         );
         if (json.full && typeof json.nextPage === 'number') {
           turnTo(json.nextPage, json.nextPage > page ? 'next' : 'prev');
-        } else {
-          setNote(`${json.stamp.line} — pressed.`);
         }
         return;
       }
@@ -189,7 +189,7 @@ export function Guestbook({
 
   const maxBrowsablePage = Math.min(
     MAX_PAGES,
-    Math.max(data?.pagesInUse ?? 1, data?.firstOpenPage ?? 1, page),
+    Math.max(data?.pagesInUse ?? 1, data?.firstOpenPage ?? 1, data?.landingPage ?? 1, page),
   );
   const turn = useCallback(
     (dir: 'next' | 'prev') => {
@@ -214,32 +214,14 @@ export function Guestbook({
   const canTurnPrev = page > 1 || (isMobile && leaf === 'right');
   const canTurnNext = page < maxBrowsablePage || (isMobile && leaf === 'left');
 
-  // Find a usable landing page on first arrival. Ownership now comes directly
-  // from the stored stamps, so unlike the old localStorage check it cannot go
-  // stale and falsely walk the book. Once a stampable page is found, browsing
-  // back to an earlier signed page is left alone.
-  const seekingLandingPage = useRef(true);
-  const landingPagesSeen = useRef(new Set<number>());
+  // On first arrival, turn to the page the server picked: the first with paper
+  // to spare that this visitor has not signed. Browsing after that is left alone.
+  const arriving = useRef(true);
   useEffect(() => {
-    if (loading || !data || turning || !seekingLandingPage.current) return;
-
-    if (!data.full && !data.mine) {
-      seekingLandingPage.current = false;
-      return;
-    }
-
-    if (landingPagesSeen.current.has(page)) {
-      seekingLandingPage.current = false;
-      return;
-    }
-    const target = data.full ? data.firstOpenPage : Math.min(MAX_PAGES, page + 1);
-    if (!target || target === page || landingPagesSeen.current.has(target)) {
-      seekingLandingPage.current = false;
-      return;
-    }
-
-    landingPagesSeen.current.add(page);
-    turnTo(target, target > page ? 'next' : 'prev');
+    if (loading || !data || turning || !arriving.current) return;
+    arriving.current = false;
+    const target = data.landingPage;
+    if (target && target !== page) turnTo(target, target > page ? 'next' : 'prev');
   }, [loading, data, turning, page, turnTo]);
 
   const ink = (stamps: Stamp[]) =>

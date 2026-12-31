@@ -56,6 +56,10 @@ export interface StampRequest {
 // turning the spread into one solid block of ink. Once it reaches this point a
 // fresh spread becomes the landing page and the filled pages stay browsable.
 export const PAGE_CAPACITY = 24;
+// A new visitor is turned to the first page holding fewer stamps than this.
+// A dozen souvenir stamps cover a spread, so a page past that point still takes
+// stamps from anyone who browses to it, but nobody is sent there to find room.
+export const ROOMY_PAGE = 12;
 export const MAX_PAGES = 24;
 
 // Colour and rotation come from a server-owned seed, so the client can't choose
