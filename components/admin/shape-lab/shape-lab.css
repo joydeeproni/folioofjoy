@@ -1,0 +1,43 @@
+/* The dials are in the page here, not floating over it. */
+body:has(.sl-stage) .dialkit-root[data-mode='popover'] { display: none; }
+.sl-game { display: block; width: 100%; outline: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.sl-page { display: grid; gap: var(--space-l); margin-top: var(--space-l); grid-template: 'stage' 'dials' 'rest' / minmax(0, 1fr); }
+.sl-stage { grid-area: stage; }
+.sl-dials { grid-area: dials; height: 26rem; overflow: hidden; border-radius: var(--radius-m); }
+/* Character, then the two bodies: only the one on the stage has its dials out. */
+.sl-dials[data-body='standing'] .dialkit-panel-wrapper:nth-child(3), .sl-dials[data-body='sitting'] .dialkit-panel-wrapper:nth-child(2) { display: none; }
+.sl-rest { grid-area: rest; }
+@media (min-width: 1100px) {
+  .sl-page { grid-template: 'stage dials' auto 'rest dials' 1fr / minmax(0, 1fr) 300px; }
+  .sl-dials { position: sticky; top: var(--space-m); height: calc(100dvh - 2 * var(--space-m)); }
+}
+.sl-stage svg, .sl-swing { display: block; width: 100%; border-radius: var(--radius-m); overflow: hidden; }
+.sl-swing { margin-top: var(--space-s); }
+.sl-swing:has(:focus-visible) { outline: 2px solid var(--cte-focus); outline-offset: 2px; }
+/* All of them in sight on a phone too. */
+.sl-tries { flex-wrap: wrap; }
+/* Always next to each other, however narrow: it's for comparing. */
+.sl-pairs { display: grid; gap: var(--space-s); margin-top: var(--space-s); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sl-pairs figure { display: grid; gap: var(--space-s); margin: 0; }
+.sl-pairs .sl-swing { margin-top: 0; }
+.sl-pairs figure > svg { display: block; width: 100%; border-radius: var(--radius-m); }
+.sl-row { display: grid; gap: var(--space-s); margin-top: var(--space-s); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 900px) { .sl-row { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); } }
+.sl-row svg { display: block; width: 100%; border-radius: var(--radius-m); }
+.sl-line { display: flex; align-items: center; justify-content: center; gap: 0.18em; margin-top: var(--space-s); padding: 0.7em 0; border-radius: var(--radius-m); background: #000; color: #fff; font: 500 clamp(2.5rem, 9vw, 8rem) / 1 'Type of Joy Display', sans-serif; letter-spacing: -0.025em; }
+.sl-chip { flex: none; width: 2.7em; }
+.sl-game[data-strip] { overflow: visible; }
+.sl-colours { display: grid; gap: var(--space-m) var(--space-l); margin-top: var(--space-s); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 900px) { .sl-colours { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.sl-colours button { display: grid; gap: var(--space-xs); padding: 0; border: 0; background: none; color: var(--cte-text-muted); font: inherit; text-align: left; cursor: pointer; outline: none; }
+.sl-colours button[aria-pressed='true'] { color: var(--cte-text); }
+/* Room for the legs that swing out over the edge. */
+.sl-still { display: block; padding: 4% 9% 4% 0; }
+.sl-still .sl-game { pointer-events: none; }
+.sl-colours button[aria-pressed='true'] .sl-still .sl-game, .sl-colours button:focus-visible .sl-still .sl-game { outline: 2px solid var(--cte-focus); outline-offset: 4px; border-radius: 10.5% / 23%; }
+.sl-scenes { display: grid; gap: var(--space-s); margin-top: var(--space-s); grid-template-columns: 1fr; }
+@media (min-width: 900px) { .sl-scenes { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sl-scenes svg { display: block; width: 100%; border-radius: var(--radius-m); }
+.sl-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-m); }
+.sl-top h1 { margin-right: auto; }
+.sl-top p { margin: 0; color: var(--cte-text-muted); }

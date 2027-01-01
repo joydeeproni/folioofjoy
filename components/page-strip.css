@@ -1,0 +1,85 @@
+:root {
+  --strip: calc(2.125rem + var(--sat, 0px));
+  /* The row under the strip, with its words. */
+  --words: 4rem;
+}
+
+.strip {
+  position: fixed;
+  /* Over the site's own edge strip (400), which would cut the tall letters;
+     under the page loader (500). */
+  z-index: 401;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  height: calc(var(--strip) + 0.75rem);
+  padding: 0 2rem 0 1.5rem;
+  background: #303030;
+  color: #fff;
+  font-family: 'Type of Joy Display', sans-serif;
+  font-size: 1rem;
+  line-height: 1;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* The page is a sheet tucked under the strip, so the strip runs on behind its corners. */
+.strip::before { content: ''; position: absolute; inset: var(--strip) 0 0; border-radius: 0.75rem 0.75rem 0 0; background: #000; }
+.strip-side { display: flex; gap: 1.375rem; }
+.strip-side:first-child { grid-column: 1; }
+.strip-side:last-child { grid-column: 3; justify-content: flex-end; }
+
+/* One button from the top of the window, over its line, down past its word. */
+.strip-tab {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: calc(var(--strip) + var(--words));
+  padding: var(--strip) 1rem 0;
+  outline: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+/* A short line stands on the strip's bottom edge over each word, and grows to
+   half the strip when you point at it, or when it's the one that's on. */
+.strip-tab::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: var(--words);
+  width: 2px;
+  height: 0.5rem;
+  translate: -50% 0;
+  background: #fff;
+  transition: height 320ms cubic-bezier(.3, 1.4, .5, 1), opacity 200ms;
+}
+.strip-tab:is([aria-pressed='true'], :focus-visible)::after { height: 1.0625rem; }
+.strip-tab:focus-visible span { text-decoration: underline; text-underline-offset: 0.2em; }
+@media (hover: hover) { .strip-tab:hover::after { height: 1.0625rem; } }
+.strip-tab:active::after { height: 0.75rem; transition-duration: 120ms; }
+
+.strip-picker {
+  position: relative;
+  grid-column: 2;
+  display: flex;
+  min-width: 0;
+  height: calc(var(--strip) + var(--words));
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.strip-picker::-webkit-scrollbar { display: none; }
+.strip-picker .strip-tab:not([aria-pressed='true']):not(:hover) { color: #b2b2b2; }
+.strip-picker .strip-tab:not([aria-pressed='true'], :hover, :focus-visible)::after { opacity: 0.45; }
+@media (prefers-reduced-motion: reduce) { .strip-tab::after { transition: none; } }
+
+@media (max-width: 48rem) {
+  .strip { padding: 0 0.5rem; }
+  /* The first column leaves room for the BACK disc. */
+  .strip:has(.strip-picker) { grid-template-columns: 4.25rem minmax(0, 1fr) auto; }
+  .strip-side { gap: 0; }
+  /* Whichever is on can always reach the middle; the rest run off under a fade. */
+  .strip-picker { mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
+  .strip-picker::before, .strip-picker::after { content: ''; flex: 0 0 50%; }
+}
+@media (max-width: 24rem) { .strip { font-size: 0.875rem; } }
+@media (max-width: 22rem) { .strip { font-size: 0.75rem; } }

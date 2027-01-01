@@ -1,0 +1,187 @@
+/* The quote as a piece of type and nothing else. */
+.st-stage {
+  --intro: calc(var(--strip) + clamp(4.25rem, 10.5dvh, 6.5rem));
+  /* The site's text-base, for everything small that gets read. */
+  --text: 1rem;
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body:has(.st-stage) .dialkit-root { display: none; }
+.st-intro {
+  position: absolute;
+  z-index: 1;
+  top: var(--intro);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  justify-content: space-between;
+  width: 30rem;
+  font-family: 'Type of Joy Display', sans-serif;
+}
+.st-name { position: relative; display: grid; place-content: start; justify-items: start; font-size: 1.5rem; line-height: 1.625rem; }
+.st-name::before {
+  content: '';
+  position: absolute;
+  left: -1.375rem;
+  top: 0.5625rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #2ca152;
+}
+.st-name a { font-weight: 500; }
+.st-name a:focus-visible { outline: 2px solid; outline-offset: 2px; }
+.st-name span { color: #b2b2b2; }
+.st-name a span { color: inherit; }
+.st-bio { font-size: var(--text); line-height: 1.25; white-space: nowrap; }
+
+.st-quote { position: absolute; inset: calc(var(--intro) + 3.75rem + clamp(1rem, 4dvh, 2.5rem)) 5.5rem calc(5rem + var(--sab, 0px)); opacity: 0; transition: opacity 500ms ease; }
+.st-quote[data-ready] { opacity: 1; }
+.st-line {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  font-family: 'Type of Joy Display', sans-serif;
+  letter-spacing: -0.025em;
+  font-size: 100px;
+  line-height: 1;
+  white-space: pre;
+  width: max-content;
+}
+.st-line[data-open] { z-index: 1; }
+
+/* A word that opens into a chip. Lengths are ems of the line, set as it moves. */
+.st-foothold { position: relative; display: inline-block; width: 0; height: 0; }
+.st-chip {
+  position: absolute;
+  bottom: 0;
+  left: var(--left, 0);
+  width: var(--wide, 0);
+  height: 0.64em;
+  border-radius: 1em;
+  background: rgb(48 48 48 / var(--o, 0));
+  visibility: hidden;
+}
+.st-word[data-on] .st-chip { visibility: visible; }
+.st-word[data-on] .st-link { opacity: 0; pointer-events: none; }
+/* A chip ends the sentence by itself. */
+.st-dot { transition: opacity 160ms; }
+.st-word[data-open] + .st-dot { opacity: 0; }
+/* Forgiving at the edges, so it doesn't flicker shut. */
+.st-word[data-open] .st-chip::before { content: ''; position: absolute; inset: -0.24em -0.22em -0.12em; }
+.st-word:has(a:focus-visible) .st-chip { outline: 0.02em solid; outline-offset: 0.05em; }
+.st-word a { outline: none; }
+/* What opens is lit: a stretch of the tube's colours shows through each word. The
+   padding gives the tails of the j and the f room, as only the box is painted. */
+.st-quote[data-mark='line'] .st-link { text-decoration: underline #2ca152 0.05em; text-underline-offset: 0.11em; text-decoration-skip-ink: none; }
+.st-quote[data-mark='green'] .st-link { color: #2ca152; }
+.st-quote[data-mark='green'] .st-label { color: color-mix(in srgb, #fff calc(var(--o, 0) * 100%), #2ca152); }
+.st-quote[data-mark='tube'] :is(.st-link, .st-label) {
+  margin-inline: -0.12em;
+  padding-inline: 0.12em;
+  color: transparent;
+  background: var(--tube) var(--from, 0) 0 / var(--wash, 100%) 100% no-repeat text;
+  -webkit-background-clip: text;
+}
+.st-label {
+  position: absolute;
+  left: var(--word, 0);
+  bottom: calc(var(--o, 0) * 0.17em - var(--base, 0.2em));
+  transform: scale(var(--small, 1));
+  transform-origin: 0 calc(100% - var(--base, 0.2em));
+}
+/* Above the words around it, so its padding can be hovered too. */
+.st-quote[data-mark='tube'] .st-link { position: relative; }
+/* It turns white on its way into the chip. */
+.st-quote[data-mark='tube'] .st-label {
+  --white: rgb(255 255 255 / var(--o, 0));
+  transform-origin: 0.12em calc(100% - var(--base, 0.2em));
+  background-image: linear-gradient(var(--white), var(--white)), var(--tube);
+  background-position: 0 0, var(--from, 0) 0;
+  background-size: 100% 100%, var(--wash, 100%) 100%;
+}
+.st-label { color: color-mix(in srgb, #fff calc(var(--o, 0) * 100%), #2ca152); }
+/* A scene is the whole chip: it opens around the word like a window, and the word
+   fades into it. */
+.st-chip[data-scene] { bottom: -0.42em; height: 1.307em; background: none; }
+/* Once it's open there's no window any more, so whoever's on the swing can go out past it. */
+.st-scene { --out: calc(max(var(--o, 0) - 0.9, 0) * -10em); position: absolute; inset: 0; clip-path: inset(var(--out) round 0.287em); opacity: calc(var(--o, 0) * 2); }
+.st-scene .ui-scene { position: absolute; left: 50%; top: 0; width: 2.7em; translate: -50% 0; }
+.st-chip[data-scene] .st-label { bottom: calc(0.42em - var(--base, 0.2em)); opacity: calc(1 - var(--o, 0) * 3); pointer-events: none; }
+/* Taller than the chip, so it stands out of it above and below. */
+.st-widget {
+  position: absolute;
+  left: 0.16em;
+  bottom: -0.1em;
+  width: 1.96em;
+  height: 0.84em;
+  transform: translateY(0.12em) scale(0.7);
+  opacity: 0;
+  transition: transform 180ms ease-in, opacity 120ms;
+}
+.st-word[data-open] .st-widget { transform: none; opacity: 1; transition: transform 420ms cubic-bezier(.3, 1.4, .5, 1), opacity 120ms; }
+/* A riser comes up out of the chip, and the chip's bottom edge cuts it off. */
+.st-slot { position: absolute; inset: -2em 0 0; overflow: hidden; border-radius: 0 0 0.32em 0.32em; pointer-events: none; }
+.st-slot .st-widget { bottom: 0; height: auto; transform: translateY(100%); opacity: 1; pointer-events: auto; transition: transform 200ms ease-in; }
+.st-word[data-open] .st-slot .st-widget { transform: none; transition: transform 480ms cubic-bezier(.2, 1, .3, 1); }
+@media (prefers-reduced-motion: reduce) { .st-widget, .st-word[data-open] .st-widget, .st-tick { transition: none; } }
+
+/* A tick under each word of the last line, with its number at its foot. */
+.st-mark {
+  position: absolute;
+  left: 0;
+  top: 1.5rem;
+  display: flex;
+  align-items: flex-end;
+  height: 1.5rem;
+  padding-left: 0.3rem;
+  border-left: 1px solid;
+  color: #e9d80c;
+  font: 400 0.625rem / 0.8 'Type of Joy Mono', monospace;
+  letter-spacing: 0.06em;
+  pointer-events: none;
+}
+/* A ladder of ticks; the box around it is the grab area. At rest there's only the
+   lit one. The rest run out from it as the mouse moves, and back in after. */
+.st-bar {
+  position: absolute;
+  top: calc(50% + var(--strip) / 2);
+  translate: 0 -50%;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  padding: 1.5rem 0;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+.st-bar[data-side='left'] { left: 0; }
+.st-bar[data-side='right'] { right: 0; }
+.st-bar:active { cursor: grabbing; }
+.st-track { position: relative; width: 26px; }
+/* 13, 9, 7 and 5 ticks' heights wide, going out from the lit one. */
+.st-tick { position: absolute; inset-inline: 0; background: #565656; scale: calc(5 / 13) 1; opacity: 0; transition: scale 140ms ease-out, background-color 140ms ease-out, opacity 450ms; }
+:is(.st-stage[data-awake] .st-bar, .st-bar:hover, .st-bar:active, .st-bar:focus-visible) .st-tick { opacity: 1; transition-delay: 0ms, 0ms, calc(min(var(--far, 0), 18) * 9ms); transition-duration: 140ms, 140ms, 200ms; }
+.st-tick[data-near='2'] { scale: calc(7 / 13) 1; }
+.st-tick[data-near='1'] { scale: calc(9 / 13) 1; background: #8f8f8f; }
+.st-tick[data-near='0'] { scale: 1; background: #fff; opacity: 1; transition: scale 140ms ease-out; }
+/* ?bars=line: at rest the lit one sits on a thin line instead of on nothing. */
+.st-stage[data-bars='line'] .st-track::before { content: ''; position: absolute; inset: 0 calc(50% - 0.5px); background: #565656; transition: opacity 300ms; }
+.st-stage[data-bars='line']:is([data-awake], :has(.st-bar:hover, .st-bar:active, .st-bar:focus-visible)) .st-track::before { opacity: 0; }
+.st-bar:focus-visible .st-tick[data-near='0'] { outline: 2px solid #fff; outline-offset: 3px; }
+
+@media (orientation: portrait) {
+  .st-quote { inset-inline: 2.75rem; }
+}
+@media (max-width: 40rem) {
+  .st-intro { width: auto; left: 2.75rem; right: 1.25rem; translate: none; }
+  .st-name { font-size: clamp(1.25rem, 6.2vw, 1.5rem); }
+}
+@media (max-width: 24rem) { .st-stage { --text: 0.875rem; } }
+@media (max-width: 22rem) { .st-stage { --text: 0.75rem; } }
