@@ -3,6 +3,7 @@
 import { useEffect, useId, useReducer, useRef, useSyncExternalStore, type ComponentType, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 
 import { beats, kitOf, sound, tempo, voice, type Control } from './drums';
+import { Deck } from './deck';
 import { SwingScene } from './swing-scene';
 import { AS_IS, inkAt, timesAt, tube, tweaks, weightAt, type Dial } from './tweaks';
 import './ui-widgets.css';
@@ -1659,6 +1660,7 @@ export const UI_WIDGETS = {
   metro: { View: MetroLine, name: 'Metro', note: 'Ride past the stop named after Tagore.', for: 'life' },
   day: { View: Day, name: 'Day', note: 'Pull the sun across the sky.', for: 'life' },
   beats: { View: Beats, name: 'Beats', note: 'Press the dots to write a beat, then drag the circles for tone, echo and speed. The bar is volume.', for: 'life' },
+  deck: { View: Deck, name: 'Apps', note: 'A hand of small screens, after apps Joy has designed. Press for the next one.', for: 'service' },
   signup: { View: SignUp, name: 'Sign-up', note: 'Press a field and it goes. The note underneath says why that works.', for: 'service' },
   desk: { View: Desk, name: 'Colour desk', note: 'Two dials, a switch and a slider, for the quote itself: how heavy it is, and its colours.', for: 'service' },
   dash: { View: Dashboard, name: 'Dashboard', note: 'Pick anything up. It calms down and goes where it belongs.', for: 'service' },
@@ -1676,7 +1678,7 @@ export const UI_WIDGETS = {
 } satisfies Record<string, { View: ComponentType<WidgetProps>; name: string; note: string; for: Slot }>;
 export type WidgetId = keyof typeof UI_WIDGETS;
 /** These stand up out of the chip, cut off at its bottom edge. */
-export const isRiser = (id: WidgetId) => id === 'beats' || id === 'signup' || id === 'desk' || id === 'dash';
+export const isRiser = (id: WidgetId) => id === 'beats' || id === 'deck' || id === 'signup' || id === 'desk' || id === 'dash';
 /** These take over the whole chip, word and all. */
 export const isScene = (id: WidgetId) => id === 'swing';
 export const isWidget = (id: string | null | undefined): id is WidgetId => !!id && id in UI_WIDGETS;

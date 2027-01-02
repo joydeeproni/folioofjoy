@@ -75,12 +75,12 @@ export function lazing(full: Build, { tap, nod, loud, reach, twist, heel }: Groo
   const z = sizes(build);
   const low = z.torso / 2;
   const ground = -z.arm / 2;
-  // Flat on his back with both hands behind his head, knees up, one leg over the other and that foot keeping time.
+  // Flat on his back with both arms stretched out past his head, knees up, one leg over the other and that foot keeping time.
   const sway = loud * nod * 6;
   const flat: Pose = {
     hip: p(250, -low),
     neck: p(136, -low - 20),
-    arms: [[p(70, ground - 4), p(108, ground - 2)], [p(66, ground), p(112, ground)]],
+    arms: [[p(92, ground - 12), p(36, ground)], [p(92, ground - 16), p(28, ground - 2)]],
     legs: [[p(330 + sway, -134), p(402 + sway, -74 - tap * (4 + loud * 16))], [p(306 + sway, -116), p(350, -z.foot)]],
     nod: -1.1 + nod * (0.04 + loud * 0.12),
   };
@@ -96,19 +96,19 @@ export function lazing(full: Build, { tap, nod, loud, reach, twist, heel }: Groo
     hip: p(232, -low),
     neck: back,
     arms: [prop(112), prop(130)],
-    legs: [[p(312, -z.leg / 2), p(392, -z.leg / 2)], [p(296, -100 - loud * tap * 4), p(340, -z.foot)]],
+    legs: [[p(296, -100 - loud * tap * 4), p(340, -z.foot)], [p(312, -z.leg / 2), p(392, -z.leg / 2)]],
     nod: -0.2 + nod * (0.06 + loud * 0.22),
   };
-  // Propped on his elbows, heels going, and now and then a hand out to the volume.
+  // On his front, up on two straight arms, heels going, and now and then a hand out to the volume.
   const shin = (off: number): [P, P] => {
     const knee = p(150, -z.leg / 2);
-    const a = (off ? 0.34 : -0.5) + heel(off) * (0.2 + loud * 0.18);
+    const a = (off ? -0.75 : -1.05) + heel(off) * (0.16 + loud * 0.16);
     return [knee, add(knee, { x: Math.sin(a), y: -Math.cos(a) }, 76)];
   };
   const dial: Pose = {
     hip: p(250, -low),
     neck: p(352, -low - 60),
-    arms: [[mid(p(376, -17), p(420, -56), reach), mid(p(406, -66), p(480 + twist, -84), reach)], [p(392, -17), p(416, -66)]],
+    arms: [[mid(p(384, -44), p(420, -62), reach), mid(p(410, -12), p(480 + twist, -84), reach)], [p(400, -42), p(428, -12)]],
     legs: [shin(0), shin(0.5)],
     nod: 0.4 + nod * (0.04 + loud * 0.1),
   };

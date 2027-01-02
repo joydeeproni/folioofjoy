@@ -35,7 +35,7 @@ const LIFE: Word = { t: 'life', href: '/about', slot: 'life' };
 const SERVICE: Word = { t: 'service', href: '/preview', slot: 'service' };
 const SERVICE_2: Word = { ...SERVICE, slot: 'service2' };
 /** Which widget each word opens; ?life=metro and so on tries others, from /admin/quote-lab/widgets. */
-const PICKS: Record<Slot, WidgetId> = { life: 'beats', service: 'signup', service2: 'desk', joy: 'swing' };
+const PICKS: Record<Slot, WidgetId> = { life: 'beats', service: 'deck', service2: 'desk', joy: 'swing' };
 const JOY: Word = { t: 'joy', href: '/about', slot: 'joy' };
 // Set by hand, so stretching a line can never re-wrap the quote.
 const LINES: Record<'wide' | 'tall', Part[][]> = {

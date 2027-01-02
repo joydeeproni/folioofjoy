@@ -54,7 +54,7 @@ function Sounds() {
 export function WidgetBoard() {
   const { kit } = useSyncExternalStore(beats.subscribe, beats.get, beats.get);
   const still = !!useReducedMotion();
-  const [picks, setPicks] = useState<Record<WordId, WidgetId[]>>({ life: ['beats'], service: ['signup', 'desk'], joy: ['swing'] });
+  const [picks, setPicks] = useState<Record<WordId, WidgetId[]>>({ life: ['beats'], service: ['deck', 'desk'], joy: ['swing'] });
   const pick = (word: WordId, id: WidgetId) => setPicks((p) => (p[word].includes(id) ? p : { ...p, [word]: [...p[word], id].slice(-ROOM[word]) }));
   const quote = `/admin/quote-lab/stretch?life=${picks.life[0]}&service=${picks.service[0]}&service2=${picks.service[1]}&joy=${picks.joy[0]}&kit=${kit}`;
   return (

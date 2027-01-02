@@ -126,8 +126,8 @@ function Row({
       {(meta || wip) && (
         <span className="ml-auto flex shrink-0 items-baseline gap-4 self-baseline">
           {meta && (
-            <span className="font-mono uppercase tracking-widest text-sm" style={{ opacity: 0.4 }}>
-              {meta}
+            <span className="font-mono text-sm" style={{ opacity: 0.4 }}>
+              {meta.toLowerCase()}
             </span>
           )}
           {/* Roadworks sign for unfinished write-ups — just the marker; the

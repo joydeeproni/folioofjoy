@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { BackLink } from '@/components/back-link';
-import { PageStrip } from '@/components/page-strip';
 import { band as form, FIRST, isSong, type Band, type Song } from '@/lib/lofi';
 import { Synth } from './synth';
 
@@ -72,8 +71,7 @@ export function Make({ onBack }: { onBack: () => void }) {
   return (
     <div className="lg">
       <h1 className="sr-only">Make your own</h1>
-      <BackLink strip onBack={onBack} arcText="BACK TO LOUNGE" />
-      <PageStrip />
+      <BackLink onBack={onBack} arcText="BACK TO LOUNGE" />
       <div className="lg-middle">
         <Synth song={song} band={bandNow} onChange={change} onPlay={(row) => plugIn().band.play(row)}>
           <button type="button" className="lg-play" onClick={toggle} aria-label={playing ? 'Stop' : 'Play'}>

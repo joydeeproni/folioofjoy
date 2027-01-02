@@ -2,7 +2,7 @@ import type { Look } from './figure';
 
 /** One background, and one step deeper for whatever isn't the story: shadows, trees, a town. */
 export type Sky = { sky: string; deep: string; orb: string };
-export type Palette = { name: string; day: Sky; night: Sky; frame: string; /** The rope and the seat, if they're not the frame's colour. */ rope?: string; joy: Look; friend: Look };
+export type Palette = { name: string; day: Sky; night: Sky; frame: string; /** The pair of its legs further away, if not a step towards the ground's colour. */ back?: string; /** The rope and the seat, if they're not the frame's colour. */ rope?: string; /** Trees and grass, and what they stand on. */ leaf?: string; trunk?: string; /** The stripes of the swish, from the inside out. */ swish?: readonly [string, string, string]; joy: Look; friend: Look };
 
 /** Flat, and few: a background, a dark, a light, and what the two of them wear. */
 type Set = {

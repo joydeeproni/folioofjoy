@@ -1,0 +1,30 @@
+/* A hand of cards standing in the chip. One unit (--u) is a 210th of its width, like the other widgets. */
+.ui-deck { position: relative; display: block; width: 100%; aspect-ratio: 210 / 108; outline: none; cursor: pointer; container-type: inline-size; }
+.ui-card {
+  --u: calc(100cqw / 210);
+  position: absolute;
+  left: 50%;
+  /* A little of it's always down in the chip, which keeps the tops clear of the line above. */
+  bottom: calc(-10 * var(--u));
+  width: calc(138 * var(--u));
+  margin-left: calc(-69 * var(--u));
+  overflow: hidden;
+  border-radius: calc(7 * var(--u)) calc(7 * var(--u)) 0 0;
+  /* They all turn on one point, a hand's length under the chip. */
+  transform-origin: 50% 190%;
+  transition: transform 560ms cubic-bezier(.3, 1.25, .5, 1);
+}
+.ui-card[data-phone] { width: calc(72 * var(--u)); margin-left: calc(-36 * var(--u)); border-radius: calc(12 * var(--u)) calc(12 * var(--u)) 0 0; }
+.ui-card svg { display: block; width: 100%; }
+.ui-card[data-at='front'] { z-index: 3; }
+.ui-card[data-at='next'] { z-index: 2; transform: rotate(13deg) scale(0.9); }
+.ui-card[data-at='last'] { z-index: 1; transform: rotate(-13deg) scale(0.9); }
+.ui-card[data-at='under'] { transform: translateY(115%); transition-timing-function: ease-in; transition-duration: 260ms; }
+/* Pointed at, the hand opens a little. */
+@media (hover: hover) {
+  .ui-deck:hover .ui-card[data-at='next'] { transform: rotate(16deg) scale(0.92); }
+  .ui-deck:hover .ui-card[data-at='last'] { transform: rotate(-16deg) scale(0.92); }
+}
+.ui-deck:active .ui-card[data-at='front'] { transform: translateY(3%); transition-duration: 120ms; }
+.ui-deck:focus-visible .ui-card[data-at='front'] { box-shadow: 0 0 0 2px #fff; }
+@media (prefers-reduced-motion: reduce) { .ui-card { transition: none; } }

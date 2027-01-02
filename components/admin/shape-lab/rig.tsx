@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { backTrunk, HIPS } from './back';
-import { Arm, Head, headOf, Leg, legMass, neckOf, sizes, solidly, type Build, type Look } from './figure';
+import { Arm, Head, footOf, headOf, Leg, legMass, neckOf, sizes, solidly, type Build, type Look } from './figure';
 import { add, chain, drawn, joint, lerp, lump, skin, sub, trim, turn, unit, type P } from './shapes';
 
 // Someone who can turn round. From side on to facing away it's the same body all the
@@ -50,7 +50,7 @@ export function Standing({ look, build, hip, neck: asked, turned = 0, gaze = tur
     const from = add(hip, fwd, i ? -seat : seat);
     const drop = z.foot * slim;
     const { bend, end } = joint(from, add(feet[i], { x: 0, y: -drop }), stride[0], stride[1], -1);
-    return { from, knee: bend, ankle: end, width: z.leg * slim, drop, build };
+    return { from, knee: bend, ankle: end, width: z.leg * slim, drop, build, toes: 1 - turned };
   };
   const [front, back] = [leg(0), leg(1)];
   const mass = lump(trunk);
@@ -67,8 +67,8 @@ export function Standing({ look, build, hip, neck: asked, turned = 0, gaze = tur
   return (
     <>
       <Arm from={far} elbow={b[0]} hand={b[1]} look={look} build={build} out={mass} hem={{ at: waist, away: { x: -cut.x, y: -cut.y } }} />
-      <Leg {...back} fill={look.legs} out={[mass]} waist={belt} />
-      <Leg {...front} fill={look.legs} out={[mass, legMass(back)]} waist={belt} />
+      <Leg {...back} fill={look.legs} foot={footOf(look, build)} out={[mass]} waist={belt} />
+      <Leg {...front} fill={look.legs} foot={footOf(look, build)} out={[mass, legMass(back)]} waist={belt} />
       <path d={drawn(trim(trunk, add(waist, cut), cut))} {...solidly(look.legs)} />
       <path d={drawn(skin([{ ...add(neck, up, -nape), r: nape * build.neckWidth }, { ...head, r: nape * Math.min(1.9, build.neckWidth) }]))} fill={look.skin} />
       <path d={drawn(trim(trunk, waist, { x: -cut.x, y: -cut.y }))} {...solidly(look.top)} />

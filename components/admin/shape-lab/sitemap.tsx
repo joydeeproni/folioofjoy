@@ -85,16 +85,14 @@ function Lost({ f, build }: { f: number; build: Build }) {
   // He looks first, and the rest of him comes round after.
   const gaze = key(f, [[1.55, 0], [2.15, 1]]);
   const turned = key(f, [[1.7, 0], [2.4, 1]]);
-  // Head one way, head the other, still scratching it. Then the pin lands: there?
+  // Head one way, head the other. Then the pin lands: there?
   const puzzled = key(f, [[0, 0], [0.5, -0.12], [1.1, 0.12], [1.7, 0], [2.4, 0], [2.8, -0.28], [3.2, -0.28], [3.6, 0.28], [4, 0.28], [4.4, 0]]);
   const there = key(f, [[4.4, 0], [4.8, 1, 'out']]);
   const sway = puzzled * 13 * turned + there * 8 + walking * 5;
   const hip = p(x + sway * 0.2, STAND.y - 119 - up * 3);
   const neck = p(x + sway, STAND.y - 221 - up * 3 - there * 4);
-  const rub = sin(f, 3.5) * key(f, [[3.9, 1], [4.2, 0]]);
-  const round = key(f, [[4.1, -99], [4.7, -22]]) + puzzled * 14 + rub * 6;
-  const out = key(f, [[4.1, 56], [4.7, 92]]);
-  const onHip = key(f, [[1.9, 0], [2.5, 1]]);
+  // One arm comes up, straight from the shoulder, and points.
+  const point = key(f, [[4.1, 0], [4.7, 1, 'out']]);
   return (
     <>
       <Shadow x={x + 2} y={STAND.y + 4} w={150} fill={C.dune} />
@@ -107,10 +105,10 @@ function Lost({ f, build }: { f: number; build: Build }) {
         gaze={gaze}
         nod={puzzled + there * 0.12}
         arms={(near, far) => {
-          const scratch = joint(near, add(near, turn(p(out, 0), (round * Math.PI) / 180)), 52, 50, 1);
-          const swing = add(far, p((feet[0].x - x) * 0.55 * walking - 6, 88));
-          const rest = joint(far, mid(swing, p(hip.x - 32, hip.y - 18), onHip), 52, 50, 1);
-          return [[scratch.bend, scratch.end], [rest.bend, rest.end]];
+          const swing = (k: number) => p((feet[k ? 0 : 1].x - x) * 0.55 * walking, 97);
+          const one = joint(near, add(near, point ? turn(p(0, 99), lerp(-0.12, -1.95, point)) : mid(swing(0), turn(p(0, 99), -0.12), turned)), 52, 50, -1);
+          const two = joint(far, add(far, mid(swing(1), turn(p(0, 99), 0.12), turned)), 52, 50, 1);
+          return [[one.bend, one.end], [two.bend, two.end]];
         }}
         feet={feet}
         stride={[49, 48]}

@@ -30,7 +30,8 @@ function rider(a: number, kick: number, build: Build, { far = kick, nod }: { /**
   const z = sizes(build);
   const at = (x: number, y: number) => add(PIVOT, turn({ x, y }, -a));
   const hip: P = { x: -16, y: ROPE - z.leg / 2 };
-  const lean = 0.16 + 0.24 * kick;
+  // Always back from the rope, so there's nothing in front of their face but air.
+  const lean = 0.36 + 0.14 * kick;
   const neck = add(hip, { x: -Math.sin(lean), y: -Math.cos(lean) }, 122 + kick * 7);
   const thigh = 0;
   const leg = (off: number, out: number): [P, P] => {
@@ -38,14 +39,14 @@ function rider(a: number, kick: number, build: Build, { far = kick, nod }: { /**
     const knee = add(hip, { x: Math.cos(thigh), y: Math.sin(thigh) }, 98 + off);
     return [knee, add(knee, { x: Math.sin(shin - off * 0.008), y: Math.cos(shin - off * 0.008) }, 78)];
   };
-  // Arms out to the rope and a little up it, so they're hanging on rather than hugging it.
+  // Arms nearly straight out to the rope, at the height of their shoulders.
   const shoulder = add(neck, { x: Math.sin(lean), y: Math.cos(lean) }, z.arm * 0.6);
   const arm = (down: number) => {
-    const { bend, end } = joint(shoulder, { x: 11, y: ROPE - 158 + down }, 45, 43, 1);
+    const { bend, end } = joint(shoulder, { x: 13, y: ROPE - 128 + down }, 42, 40, 1);
     return [bend, end] as [P, P];
   };
   const out = (l: [P, P]): [P, P] => [at(l[0].x, l[0].y), at(l[1].x, l[1].y)];
-  return { hip: at(hip.x, hip.y), neck: at(neck.x, neck.y), arms: [out(arm(0)), out(arm(build.apart * 20))], legs: [out(leg(0, kick)), out(leg(build.apart * -5, far))], nod: nod ?? -a * 0.75 - lean * 0.4 };
+  return { hip: at(hip.x, hip.y), neck: at(neck.x, neck.y), arms: [out(arm(0)), out(arm(0))], legs: [out(leg(0, kick)), out(leg(build.apart * -5, far))], nod: nod ?? -a * 0.75 - lean * 0.4 };
 }
 const toe = (a: number, build: Build) => {
   const { legs } = rider(a, 1, build);
@@ -62,10 +63,9 @@ export const lately: { s: unknown; at: number } = { s: null, at: -Infinity };
 const NEAR = [215, -25, 770, 620];
 const WIDE = [-50, -415, 1210, 1010];
 /** The swish: one crescent from the seat up to their elbows, in stripes, each on top of the last. How far in from the seat it reaches, and how long ago its tip was the rider. */
-const SWISH = [{ deep: 126, ago: 0.25, fill: '#ff94b2' }, { deep: 86, ago: 0.228, fill: '#f1eafc' }, { deep: 45, ago: 0.205, fill: '#5ba7e6' }];
+const SWISH = [{ deep: 126, ago: 0.25 }, { deep: 86, ago: 0.228 }, { deep: 45, ago: 0.205 }];
 /** What's behind them, and all there is of it: a lawn, two trees and some grass. */
 const LAWN = GROUND - 14;
-const LEAF = '#3aa564';
 const TREES = [{ x: 1150, k: 1 }, { x: -230, k: 0.66 }];
 const TUFTS = [{ x: 150, y: 26, k: 0.62 }, { x: 905, y: 44, k: 0.74 }, { x: 1010, y: 8, k: 0.5 }, { x: -120, y: 40, k: 0.7 }];
 const tree = (x: number, k: number, sway: number) => {
@@ -410,7 +410,7 @@ export function SwingGame({ palette, build: given, seated, pace, strip = false, 
   };
   const joy: Pose = { hip, neck, arms: [armOf(0), armOf(1)], legs: [legOf(0), legOf(1)], nod: (loose ? s.loose.look.x + (s.loose.look.x - lean * 0.3) * 1.5 : lean * 0.3) - clamp((300 - them.neck.y) / 300) * 0.3 };
 
-  const { day, night } = palette;
+  const { day, night, leaf = '#3aa564', trunk: bark = palette.joy.skin, swish = ['#ff94b2', '#f1eafc', '#5ba7e6'] } = palette;
   const tone = (k: keyof typeof day) => `color-mix(in srgb, ${night[k]} ${(s.dark * 100).toFixed(0)}%, ${day[k]})`;
   const falling = 1 - s.drop;
   const frame = NEAR.map((v, i) => lerp(v, WIDE[i], s.back.x));
@@ -520,20 +520,20 @@ export function SwingGame({ palette, build: given, seated, pace, strip = false, 
               const { trunk, crown } = tree(x, k, Math.sin(s.t * 1.1 + x) * 7);
               return (
                 <g key={x}>
-                  <path d={trunk} fill={palette.joy.skin} />
-                  <path d={crown} fill={LEAF} />
+                  <path d={trunk} fill={bark} />
+                  <path d={crown} fill={leaf} />
                 </g>
               );
             })}
-            {TUFTS.map(({ x, y, k }) => <path key={x} d={TUFT} fill={LEAF} transform={`translate(${x} ${LAWN + y}) scale(${k}) skewX(${(Math.sin(s.t * 1.5 + x) * 5).toFixed(1)})`} />)}
+            {TUFTS.map(({ x, y, k }) => <path key={x} d={TUFT} fill={leaf} transform={`translate(${x} ${LAWN + y}) scale(${k}) skewX(${(Math.sin(s.t * 1.5 + x) * 5).toFixed(1)})`} />)}
             <g clipPath={`url(#${clip})`} opacity={there} fill="none" strokeWidth={TOP.r * 2} strokeLinecap="round" strokeLinejoin="round">
-              <path d={posts} transform={`translate(${FAR.x} ${FAR.y})`} stroke={`color-mix(in srgb, ${palette.frame} 62%, ${tone('deep')})`} />
+              <path d={posts} transform={`translate(${FAR.x} ${FAR.y})`} stroke={palette.back ?? `color-mix(in srgb, ${palette.frame} 62%, ${tone('deep')})`} />
               <path d={`M${TOP.x} ${TOP.y}l${FAR.x} ${FAR.y}`} stroke={palette.frame} />
             </g>
-            {!s.fly && SWISH.map(({ deep, ago, fill }) => {
+            {!s.fly && SWISH.map(({ deep, ago }, i) => {
               const long = clamp(since(ago), -2.7, 2.7);
               const full = smooth(clamp((Math.abs(long) - ago * 1.5) / 0.6));
-              return full > 0.02 && <path key={fill} d={stripe(s.a, long * full, deep * full, full)} fill={fill} />;
+              return full > 0.02 && <path key={deep} d={stripe(s.a, long * full, deep * full, full)} fill={swish[i]} />;
             })}
             <Figure pose={joy} look={palette.joy} build={build} part="body" />
           </g>
@@ -544,7 +544,7 @@ export function SwingGame({ palette, build: given, seated, pace, strip = false, 
           </g>
           {s.fly && flying && (
             <>
-              {SWISH.map(({ fill }, i) => <path key={fill} d={wake(s.fly!.path, (i - 1) * 42, 42)} fill={fill} />)}
+              {swish.map((fill, i) => <path key={fill} d={wake(s.fly!.path, (i - 1) * 42, 42)} fill={fill} />)}
               <Figure pose={flying} look={palette.friend} build={sat} mood={3.5} />
             </>
           )}

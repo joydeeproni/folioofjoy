@@ -9,6 +9,7 @@ import { Character } from './character';
 import { useDials } from './dials';
 import { BUILD, Arm, Figure, Head, Leg, Shadow, sizes, type Build, type Look, type Pose } from './figure';
 import { PALETTES, type PaletteId } from './palettes';
+import { Rules } from './rules';
 import { SCENES, Scene } from './scenes';
 import { type P } from './shapes';
 import { STUDIES } from './studies';
@@ -111,6 +112,7 @@ function Lab() {
         <DialRoot mode="inline" theme="dark" />
       </aside>
       <div className="lab-stack-xl sl-rest">
+        <Rules looks={looks} build={build} seated={seated} sky={day.sky} deep={day.deep} rope={palette.rope ?? palette.frame} />
         <section>
           <div className="sl-top">
             <h2 className="lab-heading">Before and after</h2>

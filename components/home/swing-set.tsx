@@ -2,7 +2,7 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { inScene, SITTING, STANDING } from '@/components/admin/shape-lab/bodies';
-import { PALETTES } from '@/components/admin/shape-lab/palettes';
+import type { Palette } from '@/components/admin/shape-lab/palettes';
 import { lately, SwingGame, type Opening } from '@/components/admin/shape-lab/swing-game';
 import { advance, newRide, paceOf, ready, tap, widthOf, type Ride } from '@/lib/swing-game/ride';
 import { swingSounds } from './swing-game/sounds';
@@ -25,8 +25,6 @@ export const OPENING = 760;
 const RUBBER = { follow: 1, apart: 1 };
 const BODY = { ...inScene(STANDING), ...RUBBER };
 const SEATED = { ...inScene(SITTING), ...RUBBER };
-// The same picture as the one in the quote, so one can grow into the other.
-const COLOURS = { ...PALETTES.lilac, frame: '#6a51bd', rope: PALETTES.lilac.frame };
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const started = () => {
   const from = performance.now() - lately.at < 400 ? (lately.s as { a: number; v: number }) : null;
@@ -37,7 +35,7 @@ export const EASE = 'cubic-bezier(.6, 0, .1, 1)';
 
 // The two friends, filling whatever they're put in. They're drawn by the shape system;
 // how they swing is worked out in lib/swing-game/ride.ts, and it's kicks that make it wilder.
-export const SwingSet = forwardRef<SwingSetHandle, { className?: string; /** The small picture it grows out of. */ from?: () => SVGSVGElement | null }>(function SwingSet({ className, from }, ref) {
+export const SwingSet = forwardRef<SwingSetHandle, { palette: Palette; className?: string; /** The small picture it grows out of. */ from?: () => SVGSVGElement | null }>(function SwingSet({ palette, className, from }, ref) {
   const box = useRef<HTMLSpanElement>(null);
   const opening = useRef<Opening | null>(null);
   const ride = useRef<Ride>(null as unknown as Ride);
@@ -120,7 +118,7 @@ export const SwingSet = forwardRef<SwingSetHandle, { className?: string; /** The
 
   return (
     <span ref={box} className={className} aria-hidden="true">
-      {here && <SwingGame opening={seen} palette={COLOURS} build={BODY} seated={SEATED} drive={drive} />}
+      {here && <SwingGame opening={seen} palette={palette} build={BODY} seated={SEATED} drive={drive} />}
     </span>
   );
 });

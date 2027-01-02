@@ -1,4 +1,4 @@
-import { Arm, belly, HAIR, headOf, Leg, legMass, Monitor, mop, neckOf, outline, type Build, type Look, sizes, solidly } from './figure';
+import { Arm, belly, footOf, HAIR, headOf, Leg, legMass, Monitor, mop, neckOf, outline, type Build, type Look, sizes, solidly } from './figure';
 import { add, drawn, knead, lump, skin, sub, trim, turn, unit, type Mass, type P } from './shapes';
 
 // The same people from behind: shoulders on both sides, and hair instead of a face.
@@ -73,9 +73,9 @@ export const shoulderOf = (waist: P, asked: P, which: -1 | 1, build: Build): P =
 };
 
 type Behind = { seat: P; knee: P; ankle: P; build: Build };
-const behind = ({ seat, knee, ankle, build }: Behind) => ({ from: seat, knee, ankle, width: sizes(build).leg * 0.8, drop: sizes(build).foot * 0.8, build });
+const behind = ({ seat, knee, ankle, build }: Behind) => ({ from: seat, knee, ankle, width: sizes(build).leg * 0.8, drop: sizes(build).foot * 0.8, build, toes: 0 });
 /** A leg from behind, a little slimmer so there's room for two. It grows out of the trunk, and out of the `other` one. */
 export function BackLeg({ look, trunk, other, waist, tip = 0, ...leg }: Behind & { look: Look; trunk: P[]; other?: Behind; waist: P; tip?: number }) {
   const out: Mass[] = [lump(trunk), ...(other ? [legMass(behind(other))] : [])];
-  return <Leg {...behind(leg)} fill={look.legs} out={out} waist={{ at: waist, up: turn({ x: 0, y: -1 }, tip), fill: look.top }} />;
+  return <Leg {...behind(leg)} fill={look.legs} foot={footOf(look, leg.build)} out={out} waist={{ at: waist, up: turn({ x: 0, y: -1 }, tip), fill: look.top }} />;
 }

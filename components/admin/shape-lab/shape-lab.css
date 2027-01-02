@@ -41,3 +41,5 @@ body:has(.sl-stage) .dialkit-root[data-mode='popover'] { display: none; }
 .sl-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-m); }
 .sl-top h1 { margin-right: auto; }
 .sl-top p { margin: 0; color: var(--cte-text-muted); }
+.sl-row figure { margin: 0; }
+.sl-row figcaption { margin-top: var(--space-xs); }

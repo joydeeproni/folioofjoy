@@ -4,7 +4,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackLink } from '@/components/back-link';
 import { CircleButton } from '@/components/circle-button';
 import { LeanLabel } from '@/components/lean-text';
-import { PageStrip } from '@/components/page-strip';
 import { getTracks, type Track } from '@/lib/music';
 import { useAudio } from '@/lib/audio-context';
 import { ZenVisualizer } from './zen-visualizer';
@@ -250,8 +249,7 @@ export function ZenStage() {
       {showPicker && !making && (
         <div className="lg fixed inset-0 z-[402] overflow-y-auto">
           <h1 className="sr-only">Lounge</h1>
-          <BackLink strip />
-          <PageStrip />
+          <BackLink />
           <div className="lg-middle">
             <div className="lg-pick" onPointerLeave={() => setKeen(false)}>
               <button type="button" onClick={playRadio} onPointerEnter={(e) => setKeen(e.pointerType === 'mouse')} className="transition-colors hover:text-[#2CA152]">

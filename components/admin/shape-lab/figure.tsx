@@ -27,6 +27,10 @@ export const BUILD = {
   neck: 0,
   neckWidth: 1,
   hair: 1,
+  /** How the legs end: cut off round (0), a sock (1), bare, out of the trousers the way a hand is out of a sleeve (2), or a little pill of a shoe that floats just under the trousers (3). */
+  feet: 3,
+  /** Limbs never fold up (1). Without it (0) they go wherever the joints say. */
+  easy: 1,
   /** Dough keeps its volume: fatter when it's folded, thinner when it's stretched. */
   dough: 1,
   /** Folded, an arm is coming towards you. */
@@ -62,6 +66,8 @@ export const BUILD = {
 };
 export type Build = typeof BUILD;
 export const sizes = ({ thick, head, round, body, arms, legs, hands }: Build) => ({ leg: thick * legs, arm: thick * 0.58 * arms, /** The round corner an arm turns on. */ shoulder: thick * 0.32 * arms, torso: thick * 1.5 * body, hand: Math.min(head * 0.84, thick * 0.27) * hands, /** How far the foot goes below the end of the leg. */ foot: thick * 0.66, head, round });
+/** What colour comes out of the trousers. */
+export const footOf = ({ shoes, hands }: Look, build: Build) => (build.feet === 3 ? shoes : hands);
 /** How big the head on them is. */
 export const headOf = ({ head }: Look, build: Build) => build.head * (head === 'crt' ? build.monitor : 1);
 /** Where the neck really is, once the body's been made longer or shorter. */
@@ -185,24 +191,59 @@ export function Head({ look, at, size: r, tilt = 0, aah = 0, turned = 0, hair = 
 /** How evenly a hose bends, off the Bends slider. */
 export const slack = (round: number) => 0.95 - clamp(round) * 0.4;
 /** How folded a limb is: 0 is straight. */
-const folded = (from: P, bend: P, to: P) => clamp(1 - far(from, to) / (far(from, bend) + far(bend, to)));
+const foldOfLimb = (from: P, bend: P, to: P) => clamp(1 - far(from, to) / (far(from, bend) + far(bend, to)));
+/** Nobody folds up. The tightest an arm and a leg can go, in half turns at the bend: closer than that and the limb's only shorter, still one easy curve. */
+const TIGHTEST = { arm: 0.86, leg: 0.68 };
+const eased = (from: P, bend: P, to: P, kind: 'arm' | 'leg', { easy }: Build): P => {
+  if (!easy) return bend;
+  const middle = mid(from, to);
+  const gap = sub(bend, middle);
+  const most = far(from, to) / 2 / Math.tan(TIGHTEST[kind]);
+  const out = Math.hypot(gap.x, gap.y);
+  return out <= most ? bend : add(middle, gap, most / out);
+};
 /** Dough keeps its volume: folded, a limb is fatter in the middle; pulled straight, it's thinner. */
 const plump = (fold: number, t: number, dough: number) => 1 + lerp(-0.13, 0.15, smooth(clamp(fold / 0.4))) * dough * Math.sin(Math.PI * t);
 /** The line of a limb, bent, stretched and wobbling the way this body does. */
 export const limbLine = (from: P, bend: P, to: P, b: Build, kind: 'arm' | 'leg') =>
-  hose(from, bend, to, slack(b.round), { stretch: kind === 'arm' ? b.armLength : b.legLength, wave: b.wobble * sizes(b)[kind] * 0.5, at: b.t * b.wobbleSpeed + (kind === 'arm' ? 0 : 0.35) });
+  hose(from, eased(from, bend, to, kind, b), to, slack(b.round), { stretch: kind === 'arm' ? b.armLength : b.legLength, wave: b.wobble * sizes(b)[kind] * 0.5, at: b.t * b.wobbleSpeed + (kind === 'arm' ? 0 : 0.35) });
 
-type LegShape = { from: P; knee: P; ankle: P; width: number; /** From the ankle to the ground. */ drop: number; build: Build };
+type LegShape = { from: P; knee: P; ankle: P; width: number; /** From the ankle to the ground. */ drop: number; build: Build; /** Which way the toes point: 1 is right, and 0 straight at us or away. */ toes?: number };
 /** A leg's hose, and how fat it is along the way. */
-const legLine = ({ from, knee, ankle, width, drop, build }: LegShape) => {
+const legLine = ({ from, knee, ankle, width, drop, build, toes = 1 }: LegShape) => {
   // How much of its width it has left at the end.
-  const END = Math.max(0.3, 1 - 0.1 * build.taper);
-  const fold = folded(from, knee, ankle);
+  const END = Math.max(0.58, 1 - 0.1 * build.taper);
+  const fold = foldOfLimb(from, eased(from, knee, ankle, 'leg', build), ankle);
   // Standing, it comes straight down onto the ground; stretched out, it carries on the way it was going.
   const d = unit(sub(ankle, knee));
   const lean = Math.atan2(-d.x, d.y);
-  const on = turn({ x: 0, y: drop - (width / 2) * END }, lean * smooth(clamp((Math.abs(lean) - 0.95) / 0.5)));
-  return { line: limbLine(from, add(knee, on, 0.5), add(ankle, on), build, 'leg'), fat: (t: number) => (width / 2) * lerp(1, END, t) * plump(fold, t, build.dough) * (build.thighs === 1 ? 1 : 1 + (build.thighs - 1) * Math.sin(Math.PI * clamp(t / 0.7)) ** 2) };
+  const r = (width / 2) * END;
+  // Over a little shoe, trousers go on getting narrower below the knee.
+  const slim = build.feet === 3 ? 0.68 : 1;
+  const fat = (t: number) => (width / 2) * lerp(1, END, t) * lerp(1, slim, smooth(clamp((t - 0.25) / 0.75))) * plump(fold, t, build.dough) * (build.thighs === 1 ? 1 : 1 + (build.thighs - 1) * Math.sin(Math.PI * clamp(t / 0.7)) ** 2);
+  const tip = lean * smooth(clamp((Math.abs(lean) - 0.95) / 0.5));
+  if (build.feet === 3) {
+    // The leg's end is round, like an arm's, and the shoe's under it with daylight between. Flat on the ground, till the heel comes up behind or the leg's off the ground in front.
+    const roll = lean * smooth(clamp(lean * toes > 0 ? (lean * toes - 0.25) / 0.6 : (Math.abs(lean) - 0.5) / 0.3));
+    const [high, gap] = [r * 0.7, r * 0.26];
+    const end = add(ankle, turn({ x: 0, y: drop - high - gap - fat(1) }, roll));
+    const half = r * lerp(0.46, 0.52, Math.abs(toes));
+    const at = (x: number) => add(ankle, turn({ x: toes * r * 0.24 + x, y: drop - high / 2 }, roll));
+    return { r, sole: [at(-half), at(half)], shoe: high / 2, line: limbLine(from, knee, end, build, 'leg'), fat };
+  }
+  const on = turn({ x: 0, y: drop - r * (build.feet ? 0.8 : 1) }, tip);
+  // The foot's the same hose, turned forward: flat on the ground, or the way the shin's going.
+  const heel = add(ankle, on);
+  const room = build.feet ? r * 1.1 : 0;
+  const end = add(heel, unit(sub(heel, add(knee, on, 0.5))), -room);
+  const line = limbLine(from, add(knee, on, 0.5), end, build, 'leg');
+  const way = turn({ x: toes, y: 0 }, tip);
+  const out = unit(sub(line[line.length - 1], line[line.length - 3]));
+  const corner = add(end, out, room);
+  const toe = add(corner, way, r * 1.7);
+  // It starts up inside the trouser leg, which is cut straight across over it.
+  const sole = [add(end, out, -r * 0.5), ...Array.from({ length: 9 }, (_, i) => mid(mid(end, corner, i / 8), mid(corner, toe, i / 8), i / 8))];
+  return { r, sole, shoe: 0, line, fat };
 };
 /** A leg as something for the other one to grow out of. */
 export const legMass = (leg: LegShape): Mass => {
@@ -218,10 +259,10 @@ const Soft = ({ joins, fill }: { joins: P[][]; fill?: string }) => joins.map((q,
 /** Everything on one side of a line through `at`, as a shape to clip with. */
 const half = (at: P, way: P): P[] => [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([x, y]) => add(add(at, { x: -way.y, y: way.x }, x * 900), way, y * 900));
 
-/** A leg is one hose with a round end: no foot, no shoe. It grows softly out of whatever's in `out`; above the `waist` that's in the colour of the top. */
-export function Leg({ fill, out = [], waist, trail, ...leg }: LegShape & { fill: string; out?: Mass[]; waist?: { at: P; up: P; fill?: string; /** Where it meets the front of the body. */ front?: P }; /** How far back the foot was a moment ago. */ trail?: P }) {
+/** A leg is one hose, and the foot is the end of it. It grows softly out of whatever's in `out`; above the `waist` that's in the colour of the top. */
+export function Leg({ fill, foot, out = [], waist, trail, ...leg }: LegShape & { fill: string; /** What's out of the end of it, if that's another colour. */ foot?: string; out?: Mass[]; waist?: { at: P; up: P; fill?: string; /** Where it meets the front of the body. */ front?: P }; /** How far back the foot was a moment ago. */ trail?: P }) {
   const { from, width } = leg;
-  const { line, fat } = legLine(leg);
+  const { line, fat, r, sole, shoe } = legLine(leg);
   const joins = out.length ? weld(line, fat, out, width * 0.5 * leg.build.soft * leg.build.hipSoft, 0.64) : [];
   // A thigh that only just comes up over the waist would break the line of it, so that bit's in the colour of the top. The higher it's lifted, the steeper the line goes up from the front of the body, till the thigh's all in front.
   const over = waist?.fill ? Math.max(0, ...line.map((q, i) => (q.x - waist.at.x) * waist.up.x + (q.y - waist.at.y) * waist.up.y + fat(i / (line.length - 1)))) : 0;
@@ -231,10 +272,13 @@ export function Leg({ fill, out = [], waist, trail, ...leg }: LegShape & { fill:
   const end = line[line.length - 1];
   const clip = `sl-${useId()}`;
   const above = over > 0.3 && steep < 1.79;
-  const whole = tube(line, fat) + drawn(skin([{ ...from, r: width / 2 }]), skin([{ ...end, r: fat(1) }]));
-  const folds = leg.build.folds ? crook(line, fat, leg.knee, folded(from, leg.knee, leg.ankle), leg.build.folds) : [];
+  const whole = tube(line, fat) + drawn(skin([{ ...from, r: width / 2 }]), leg.build.feet && !shoe ? [] : skin([{ ...end, r: fat(1) }]));
+  const tip = sole[sole.length - 1];
+  const flat = shoe ? drawn(skin(sole.map((q) => ({ ...q, r: shoe })))) : leg.build.feet ? tube(sole, (t) => r * lerp(0.84, 0.8, t)) + drawn(skin([{ ...tip, r: r * 0.8 }])) : '';
+  const folds = leg.build.folds ? crook(line, fat, leg.knee, foldOfLimb(from, leg.knee, leg.ankle), leg.build.folds) : [];
   return (
     <>
+      {flat && <path d={flat} {...solidly(leg.build.feet === 1 ? fill : foot ?? fill)} />}
       {trail && <path d={drawn(smear(end, add(end, trail), fat(1)))} fill={fill} />}
       {waist?.fill && <Soft joins={cut(-1)} fill={waist.fill} />}
       <Soft joins={waist ? cut(1) : joins} fill={fill} />
@@ -270,34 +314,21 @@ export function Shadow({ x, y, w, lift = 0, fill }: { x: number; y: number; w: n
   return <ellipse cx={x} cy={y} rx={(w / 2) * k} ry={Math.min(17, w * 0.06) * k} fill={fill} />;
 }
 
-/** How thick an arm is at the wrist, and its hand. */
-const ends = (b: Build, fold: number) => {
-  const z = sizes(b);
-  const wrist = z.shoulder * Math.max(0.3, 1 - 0.18 * b.taper) * (1 + fold * 0.55 * b.swell);
-  return { wrist, palm: Math.max(wrist * Math.min(1, b.hands), z.hand * (1 + fold * 0.75 * b.swell)) };
-};
-/** How far past the end of the arm the middle of the hand is. Out of a long sleeve it sits right in the cuff, so none of it sticks out round the sides. */
-const grip = (wrist: number, palm: number, cuffed: boolean) => palm * (cuffed ? Math.max(0.5, Math.sqrt(Math.max(0, 1 - (wrist / palm) ** 2))) : 0.5);
-/** Just the fist, to close over whatever that arm is holding. */
-function Fist({ from, elbow, hand, build, fill, cuffed = false }: { from: P; elbow: P; hand: P; build: Build; fill: string; cuffed?: boolean }) {
-  const line = limbLine(from, elbow, hand, build, 'arm');
-  const { wrist, palm: r } = ends(build, folded(from, elbow, hand));
-  const at = add(hand, unit(sub(hand, line[line.length - 3])), grip(wrist, r, cuffed));
-  return <circle cx={at.x} cy={at.y} r={r} {...solidly(fill)} />;
-}
+/** How thick an arm is at the end. That's the hand: no ball on it, just the round end of the arm. */
+const wristOf = (b: Build, fold: number) => sizes(b).shoulder * Math.max(0.6, 1 - 0.18 * b.taper) * (0.6 + 0.4 * b.hands ** 0.5) * (1 + fold * 0.3 * b.swell);
 
 /** An arm is one hose from the shoulder to the fingertips, in skin, and the sleeve is a colour on top of it. Folded, it's coming towards you, so it gets bigger. */
 export function Arm({ from, elbow, hand, look, build, plain, out, solid, loose, hem }: { from: P; elbow: P; hand: P; look: Look; build: Build; plain?: string; /** The body it grows out of. */ out?: Mass; /** Folded against the body, with nothing showing through the crook of it. */ solid?: P; /** Only joined on at the shoulder, for when it comes back in front of the body. */ loose?: boolean; /** Where the top ends, so the sleeve never runs onto the trousers. */ hem?: { at: P; away: P } }) {
   const z = sizes(build);
-  const fold = folded(from, elbow, hand);
+  const fold = foldOfLimb(from, eased(from, elbow, hand, 'arm', build), hand);
   const line = limbLine(from, elbow, hand, build, 'arm');
-  const { wrist, palm } = ends(build, fold);
+  const wrist = wristOf(build, fold);
   const fat = (t: number) => lerp(z.shoulder, wrist, t) * plump(fold, t, build.dough);
   const away = unit(sub(hand, line[line.length - 3]));
   const cuff = { none: 0, short: Math.min(1, 0.4 * build.sleeve), long: 1 }[look.sleeve ?? 'short'];
-  const whole = skin([{ ...hand, r: wrist }, { ...add(hand, away, grip(wrist, palm, cuff >= 1)), r: palm }]);
-  // Cut square where a long sleeve ends, unless the hand's too big to come out of it.
-  const fist = cuff < 1 || build.hands > 1.3 ? whole : trim(whole, add(hand, away, -1), { x: -away.x, y: -away.y });
+  const whole = skin([{ ...hand, r: wrist }, { ...add(hand, away, wrist * 0.5), r: wrist }]);
+  // Cut square where a long sleeve ends.
+  const fist = cuff < 1 ? whole : trim(whole, add(hand, away, -1), { x: -away.x, y: -away.y });
   const joins = out ? weld(line, fat, [out], z.shoulder * 1.1 * build.soft, solid || loose ? 0.35 : Math.max(0.3, Math.min(0.7, cuff))) : [];
   const top = drawn(skin([{ ...from, r: z.shoulder }]));
   const clip = `sl-${useId()}`;
@@ -345,7 +376,7 @@ type FigureProps = {
   tail?: P[];
   /** Once round the neck, then off behind. */
   scarf?: { steps: P[]; fill: string };
-  /** What the near hand is round: in front of all of them but the fist. */
+  /** What they're holding on to: always in front of the hand, and the end of the hand shows past it. */
   hold?: React.ReactNode;
   /** In two goes, for putting someone between them and their near arm. */
   part?: 'body' | 'arm';
@@ -412,13 +443,17 @@ export function Figure({ pose, look, build = BUILD, bones, plain, between, tail,
   const tilt = upright + clamp(off, -0.5, 0.5);
   const size = headOf(look, build) * (1 + (aah ?? 0) * 0.5);
   // However big the head, the neck's only as thick as the rest of them.
-  const nape = z.head * 0.5;
-  const top = add(neck, up, size * (0.2 + build.neck));
+  const nape = z.head * 0.6;
+  // With an arm up either side, the shoulders come up round it, so a small one's lifted clear.
+  const sides = arms.map(([elbow]) => (elbow.x - neck.x) * fwd.x + (elbow.y - neck.y) * fwd.y);
+  const raised = Math.min(...arms.map(([elbow], i) => { const to = unit(sub(elbow, shoulders[i])); return to.x * up.x + to.y * up.y; }));
+  const cheer = look.head === 'crt' ? 0 : smooth(clamp((raised - 0.1) / 0.45)) * smooth(clamp(Math.min(Math.max(...sides), -Math.min(...sides)) / (z.arm * 0.5)));
+  const top = add(neck, up, size * (0.2 + build.neck + 3.3 * cheer));
   const headAt = add(top, turn(UP, tilt), size * 0.96);
   const c = (colour: string) => plain ?? colour;
   const arm = (i: 0 | 1) => <Arm from={shoulders[i]} elbow={arms[i][0]} hand={arms[i][1]} look={look} build={build} plain={plain} out={torso} hem={{ at: waist, away: { x: -cut.x, y: -cut.y } }} />;
   const limbOf = (i: 0 | 1) => ({ from: seats[i], knee: legs[i][0], ankle: legs[i][1], width: z.leg, drop: z.foot, build });
-  const leg = (i: 0 | 1) => <Leg {...limbOf(i)} fill={c(look.legs)} out={i || between ? [body] : [body, legMass(limbOf(1))]} waist={{ at: waist, up: cut, fill: c(look.top), front }} trail={build.smear ? trail?.[i] : undefined} />;
+  const leg = (i: 0 | 1) => <Leg {...limbOf(i)} fill={c(look.legs)} foot={c(footOf(look, build))} out={i || between ? [body] : [body, legMass(limbOf(1))]} waist={{ at: waist, up: cut, fill: c(look.top), front }} trail={build.smear ? trail?.[i] : undefined} />;
   const strand = (root: P, steps: P[], from: number, to: number) => chain([{ ...root, r: from }, ...steps.map((q, i) => ({ ...add(root, q), r: from + ((to - from) * (i + 1)) / steps.length }))]);
   // A monitor's big enough to be in front of its own shoulder.
   const face = plain ? <circle cx={headAt.x} cy={headAt.y} r={size} fill={plain} /> : <Head look={look} at={headAt} size={size} tilt={tilt} aah={aah} hair={build.hair} t={held ?? build.t} asleep={asleep} />;
@@ -466,7 +501,6 @@ export function Figure({ pose, look, build = BUILD, bones, plain, between, tail,
       {part !== 'body' && !pillow && arm(0)}
       {look.head === 'crt' && part !== 'body' && !pillow && face}
       {hold}
-      {hold && <Fist from={shoulders[0]} elbow={arms[0][0]} hand={arms[0][1]} build={build} fill={c(look.hands)} cuffed={look.sleeve === 'long'} />}
       {bones && (
         <g fill="none" stroke="#ffffff" strokeWidth={3}>
           {[[hip, neck, headAt], [shoulders[0], ...arms[0]], [shoulders[1], ...arms[1]], [seats[0], ...legs[0]], [seats[1], ...legs[1]]].map((l, i) => (
