@@ -1,0 +1,10 @@
+body:has(.wb-words) .dialkit-root { display: none; }
+.wb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-m); }
+.wb-words { display: grid; gap: var(--space-xl) var(--space-l); margin-top: var(--space-l); grid-template-columns: minmax(0, 30rem); }
+@media (min-width: 900px) { .wb-words { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.wb-card { margin-top: var(--space-m); }
+.wb-line { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-s); margin-top: var(--space-s); }
+.wb-line h3 { font-weight: var(--weight-body-medium); }
+.wb-sounds { display: grid; gap: var(--space-s); margin-top: var(--space-s); }
+.wb-kits { flex-wrap: wrap; }
+.wb-play { display: flex; gap: var(--space-s); }

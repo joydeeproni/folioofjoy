@@ -367,55 +367,6 @@ html[data-pixel-leading] .font-pixel {
   line-height: var(--pixel-leading);
 }
 
-/* Center the swing over the quote, including during word animations.
-   The canvas has a 320 × 260 layout box plus transparent walk-in margins. */
-.hero-stage {
-  --stage-height: calc(100dvh - var(--sat) - var(--sab) - 168px);
-  --swing-width: min(45vw, var(--stage-height) * 0.78, 45rem);
-  padding-block: var(--sat) var(--sab);
-}
-.hero-swing {
-  width: var(--swing-width);
-}
-/* Keep links above the swing's tap target and the pointer-transparent art
-   above both. The rest of the quote leaves the swing playable. */
-.hero-quote > span:has(a) {
-  position: relative;
-  z-index: 1;
-}
-.hero-swing canvas {
-  position: relative;
-  z-index: 2;
-}
-.hero-swing[data-playing] {
-  width: min(88vw, 75dvh, 45rem);
-  transition-property: transform, scale, opacity, width;
-}
-.hero-quote {
-  /* Four lines at 1.06 leading fit between the navigation and Work link. */
-  font-size: min(var(--q-size), var(--stage-height) * 0.22);
-  max-width: var(--q-measure);
-  text-align: var(--q-align);
-  text-align-last: var(--q-align);
-  text-wrap: balance;
-}
-@media (width < 48rem) {
-  .hero-stage {
-    --stage-height: calc(100dvh - var(--sat) - var(--sab) - 198px);
-  }
-}
-@media (orientation: portrait) {
-  .hero-stage {
-    --swing-width: min(86vw, var(--stage-height) * 0.62, 45rem);
-  }
-  .hero-quote {
-    font-size: min(var(--q-size-p), var(--stage-height) * 0.22);
-    max-width: var(--q-measure-p);
-    text-align: var(--q-align-p);
-    text-align-last: var(--q-align-p);
-  }
-}
-
 /* About lede and homepage previews. The dev dial can switch families. */
 .display-heading {
   font-family: 'Type of Joy Display', sans-serif;

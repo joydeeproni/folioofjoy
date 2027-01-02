@@ -1,0 +1,27 @@
+/* One widget face: 210 by 90, corners in proportion so it scales anywhere. */
+.ui-face {
+  display: block;
+  width: 100%;
+  aspect-ratio: 210 / 90;
+  overflow: hidden;
+  border-radius: 8.6% / 20%;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+.ui-face:active { cursor: grabbing; }
+.ui-face[data-grab='pointer'] { cursor: pointer; }
+.ui-face[data-grab='none'] { cursor: none; }
+.ui-face[data-grab='crosshair'] { cursor: crosshair; }
+.ui-face:focus-visible { box-shadow: 0 0 0 2px #000, 0 0 0 4px #fff; }
+.ui-control { outline: none; }
+.ui-control:focus-visible { outline: 2px solid #fff; outline-offset: -1px; border-radius: 4px; }
+.ui-wrap { display: block; }
+
+/* A picture that plays. The one on the swing goes out past its edges. */
+.ui-scene { display: block; width: 100%; aspect-ratio: 752 / 364; }
+.ui-scene svg { display: block; width: 100%; overflow: visible; }
+
+.ui-fade { transition: fill 0.25s; }

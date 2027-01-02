@@ -1,0 +1,6 @@
+.sk-grid { display: grid; gap: var(--space-xl) var(--space-l); grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr)); margin: var(--space-l) 0 var(--space-xxl); }
+.sk-card { position: relative; aspect-ratio: 2; overflow: hidden; border-radius: 12px; background: #fbfaf7; margin-bottom: var(--space-s); }
+.sk-card canvas.sk { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.sk-card canvas.sk:active { cursor: grabbing; }
+.sk-card canvas.sk:focus { outline: none; }
+.sk-card:has(:focus-visible) { outline: 3px solid var(--cte-text); outline-offset: 3px; }

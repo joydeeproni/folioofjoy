@@ -1,0 +1,84 @@
+/* Black sheet, grey slate, and colour only where there's sound. */
+.lg {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding-top: var(--sat);
+  overflow: clip;
+  background: #000;
+  color: #fff;
+  font-family: 'Type of Joy Display', sans-serif;
+}
+.lg-middle { flex: 1; display: grid; place-items: center; padding: 1rem 1.25rem 2rem; }
+.lg button { outline: none; cursor: pointer; }
+.lg-middle button:focus-visible, .lg-knob [role='slider']:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+.lg-play { display: grid; flex: none; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: #e9d80c; color: #1c1c1e; transition: scale 260ms cubic-bezier(.3, 1.6, .5, 1); }
+.lg-play:active { scale: 0.92; transition-duration: 80ms; }
+.lg-play svg { width: 1.75rem; height: 1.75rem; }
+@media (hover: hover) { .lg-play:hover { scale: 1.05; } .lg-play:hover:active { scale: 0.94; } }
+
+/* The two ways in */
+.lg-pick { display: grid; justify-items: center; gap: clamp(0.5rem, 2dvh, 1.25rem); text-align: center; }
+.lg-pick button { font-size: clamp(3rem, 9.5vw, 8.5rem); font-weight: 600; line-height: 1.08; letter-spacing: -0.025em; }
+.lg-pick p { color: #f6c4e5; }
+
+/* Synth */
+.lg-synth { display: grid; gap: clamp(1rem, 3dvh, 2rem); width: 100%; max-width: 66rem; padding: clamp(1.25rem, 3dvh, 2rem) 2rem; border-radius: 1.75rem; background: #1c1c1e; }
+.lg-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1.5rem; }
+.lg-words { display: flex; gap: 1.25rem; margin-inline: -0.25rem; }
+.lg-words button { padding: 0.25rem; color: #9a9aa2; line-height: 1.5; transition: color 160ms; }
+.lg-words button[aria-pressed='true'], .lg-words button:not([aria-pressed]) { color: #fff; }
+@media (hover: hover) { .lg-words button:hover { color: #2ca152; } }
+
+.lg-grid { display: grid; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.lg-line { display: grid; grid-template-columns: 3rem repeat(16, minmax(0, 1fr)); align-items: center; height: clamp(1.5rem, 4.9dvh, 3.25rem); }
+/* The drums sit apart from the tune. */
+.lg-line:nth-child(7) { margin-top: 0.75rem; }
+.lg-key { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: #2c2c30; color: var(--c); font-size: 0.875rem; line-height: 1; touch-action: manipulation; }
+.lg-dot { position: relative; display: grid; place-items: center; height: 100%; }
+/* A new beat every four. */
+.lg-dot:nth-child(4n + 2)::before { background: #5c5c66; }
+.lg-dot::before {
+  content: '';
+  width: min(2rem, 86%, 3.6dvh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #3a3a40;
+  scale: 0.3;
+  transition: scale 260ms cubic-bezier(.3, 1.6, .5, 1), background-color 120ms;
+}
+.lg-dot[data-now]::before { background: #85858f; }
+.lg-dot[aria-pressed='true']::before { scale: 0.8; background: var(--c); }
+.lg-dot[aria-pressed='true'][data-now]::before { scale: 1.16; transition-duration: 60ms; }
+@media (hover: hover) { .lg-dot[aria-pressed='false']:hover::before { scale: 0.55; } }
+.lg-dot:focus-visible { border-radius: 0.5rem; outline-offset: -2px !important; }
+
+.lg-knobs { display: flex; flex: 1; justify-content: flex-end; gap: clamp(0.75rem, 2.6vw, 1.75rem); }
+.lg-knob { display: grid; justify-items: center; gap: 0.5rem; min-width: 3rem; color: #b2b2b2; font-size: 0.875rem; line-height: 1; }
+.lg-knob [role='slider'] { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: #2c2c30; cursor: ns-resize; touch-action: none; }
+.lg-knob i { width: 100%; height: 100%; border-radius: 50%; background: #8f8f99; }
+.lg-knob:active i { background: #fff; }
+
+/* The boys, along the bottom however wide it is. */
+.lg-lawn { position: relative; flex: none; height: calc(clamp(8.5rem, 27dvh, 17rem) + var(--sab, 0px)); }
+/* A plain block of colour: the strip along the edge of the page copies whatever it lies on. */
+.lg-soil { position: absolute; inset: 62% 0 0; background: #2a8a4f; }
+.lg-lawn svg { position: absolute; top: 0; left: 50%; width: auto; height: calc(100% - var(--sab, 0px)); aspect-ratio: 1400 / 270; overflow: visible; max-width: none; translate: -41% 0; }
+
+@media (max-width: 48rem) {
+  /* One boy and the tape player, whole. */
+  .lg-lawn { height: calc(min(27dvh, 47vw) + var(--sab, 0px)); }
+  .lg-lawn svg { translate: -42.5% 0; }
+  .lg-middle { padding: 0.5rem 0.75rem 1.5rem; }
+  .lg-synth { padding: 1rem 0.75rem; border-radius: 1.25rem; }
+  .lg-dot::before { width: 86%; }
+  .lg-key { width: 1.5rem; height: 1.5rem; font-size: 0.8125rem; }
+  .lg-words { gap: 0.75rem; }
+  .lg-line { grid-template-columns: 2rem repeat(16, minmax(0, 1fr)); height: 1.75rem; }
+  .lg-desk { flex-direction: column; gap: 1.25rem; }
+  .lg-knobs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.25rem; width: 100%; }
+  .lg-knob { min-width: 0; font-size: 0.75rem; }
+  .lg-knob [role='slider'] { width: 2.75rem; height: 2.75rem; }
+}
+@media (prefers-reduced-motion: reduce) { .lg-dot::before, .lg-play { transition: none; } }

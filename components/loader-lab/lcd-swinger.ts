@@ -5,7 +5,7 @@
 // response lag), and the whole thing steps between arc positions instead of
 // rotating smoothly.
 //
-// The figure rhymes with the home-page swinger (components/home/swing-scene.ts):
+// The figure rhymes with the home-page swinger (components/home/swing-set.tsx):
 // seated, hands high on the rope, legs pumping out at the front of the arc and
 // tucking back under the seat at the back.
 //

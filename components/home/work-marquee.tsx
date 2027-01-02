@@ -134,9 +134,11 @@ export function WorkMarquee({ items: subset }: { items?: WorkItem[] } = {}) {
   };
 
   return (
-    <div ref={outerRef} className="absolute inset-0 z-10 flex flex-col items-center justify-center overflow-hidden">
+    <div ref={outerRef} className="absolute inset-0 z-10 grid grid-cols-1 grid-rows-[minmax(0,1fr)_auto_minmax(0,1fr)] overflow-hidden">
+      {/* The filmstrip is dead centre on the screen, and never so tall that the
+          caption and link under it run out of room. */}
       <div
-        className="w-full overflow-hidden cursor-grab active:cursor-grabbing touch-pan-y"
+        className="row-start-2 w-full overflow-hidden cursor-grab active:cursor-grabbing touch-pan-y"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
@@ -144,7 +146,7 @@ export function WorkMarquee({ items: subset }: { items?: WorkItem[] } = {}) {
       >
         <div ref={trackRef} className="flex items-center gap-6 will-change-transform" style={{ width: 'max-content' }}>
           {items.map((item, i) => (
-            <div key={i} ref={(el) => { itemRefs.current[i] = el; }} className="shrink-0 h-[44vh] md:h-[60vh]">
+            <div key={i} ref={(el) => { itemRefs.current[i] = el; }} className="shrink-0 h-[min(44vh,100dvh-25rem)] md:h-[min(60vh,100dvh-21rem)]">
               <MediaLoading placeholderAspect="16 / 10" loaderSize={26} className="h-full">
                 {isVideo(item.src) ? (
                   <video src={item.src} autoPlay loop muted playsInline
@@ -159,10 +161,9 @@ export function WorkMarquee({ items: subset }: { items?: WorkItem[] } = {}) {
         </div>
       </div>
 
-      {/* Description + live link of whichever project is centred. Fixed height so
-          swapping to the short "whheeee!!" (and dropping the link row) can't change
-          the column height and nudge the filmstrip. */}
-      <div className="mt-8 flex flex-col items-center gap-3 min-h-[10rem]">
+      {/* Description + live link of whichever project is centred. In a row
+          of its own, so a longer or shorter caption can't nudge the filmstrip. */}
+      <div className="row-start-3 mt-6 flex flex-col items-center gap-3">
         <p
           key={fast ? 'whee' : centeredIdx}
           className="px-6 max-w-xl text-center text-base md:text-lg font-sans text-white/80 animate-caption-fade"

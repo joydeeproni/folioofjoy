@@ -1,0 +1,34 @@
+/* The swing game: the two of them fill the page under the readout, feet near the
+   bottom, and swing out past the edges of their box. */
+.swing-art {
+  position: absolute;
+  inset: calc(10rem + var(--sat)) 0 calc(3.5dvh + var(--sab));
+}
+.swing-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+@media (orientation: portrait) {
+  .swing-art {
+    top: calc(12rem + var(--sat));
+    bottom: calc(15dvh + var(--sab));
+  }
+}
+
+/* The readout waits for the picture to open. */
+.swing-late { animation: swing-late 300ms ease 480ms backwards; }
+@keyframes swing-late { from { opacity: 0; } }
+
+/* The end: bands of colour, then the score, out of the corner they flew off to. */
+.swing-end { display: contents; --at: 88% 0; }
+.swing-end[data-left] { --at: 12% 0; }
+.swing-sweep { animation: swing-sweep 620ms cubic-bezier(.55, 0, .2, 1) backwards; }
+@keyframes swing-sweep { from { clip-path: circle(0 at var(--at)); } to { clip-path: circle(150% at var(--at)); } }
+.swing-score { animation: swing-score 520ms cubic-bezier(.2, 1.3, .4, 1) 560ms backwards; }
+@keyframes swing-score { from { opacity: 0; transform: translateY(1.5rem); } }
+@media (prefers-reduced-motion: reduce) {
+  .swing-late, .swing-score { animation: none; }
+  .swing-sweep { animation: swing-late 300ms ease; }
+}

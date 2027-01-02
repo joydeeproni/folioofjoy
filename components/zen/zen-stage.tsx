@@ -3,15 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackLink } from '@/components/back-link';
 import { CircleButton } from '@/components/circle-button';
+import { LeanLabel } from '@/components/lean-text';
 import { getTracks, type Track } from '@/lib/music';
 import { useAudio } from '@/lib/audio-context';
 import { ZenVisualizer } from './zen-visualizer';
 import { ZenDock } from './zen-dock';
+import { Lawn, type Heard } from './lawn';
+import { Make } from './make';
 import { DEFAULT_ZEN_CONFIG, loadZenConfig, saveZenConfig, type ZenConfig } from './zen-config';
+import './lounge.css';
 
-// Writings-index palette — the picker mirrors that page's typography and rows.
-const PICKER_FG = '#EDEAE0';
-const PICKER_RULE = 'rgba(237,234,224,0.15)';
+/** What the boys keep time to. */
+const BPM = 82;
 
 const RADIO = [
   { name: 'bigFM Lo-Fi Focus', url: 'https://stream.bigfm.de/exlofifocus/mp3-192/' },
@@ -24,6 +27,8 @@ export function ZenStage() {
   const { setPlayerVisible } = useAudio();
   const [sourceLabel, setSourceLabel] = useState<string | null>(null);
   const [showPicker, setShowPicker] = useState(true);
+  const [making, setMaking] = useState(false);
+  const [keen, setKeen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [albumUrl, setAlbumUrl] = useState<string | null>(null);
@@ -157,6 +162,26 @@ export function ZenStage() {
     else fileInputRef.current?.click();
   }, [playSongs, playElement]);
 
+  const playRadio = () => selectSource('radio');
+  /** One sound at a time: whatever was on goes off. */
+  const startMaking = () => {
+    audioElRef.current?.pause();
+    setKeen(false);
+    setMaking(true);
+  };
+  const stopMaking = useCallback(() => setMaking(false), []);
+
+  const ears = useRef({ beats: 0, loud: 0, thump: 0 });
+  const hear = useRef<(dt: number) => Heard>(() => ears.current);
+  hear.current = (dt) => {
+    const k = ears.current;
+    const on = isPlaying || keen;
+    if (on) k.beats += (dt * BPM) / 60;
+    k.loud += ((on ? 1 : 0) - k.loud) * (1 - Math.exp(-dt * 4));
+    k.thump = Math.exp(-(k.beats % 1) * 5) * k.loud;
+    return k;
+  };
+
   useEffect(() => () => {
     disconnectCurrent();
     void audioCtxRef.current?.close();
@@ -219,58 +244,29 @@ export function ZenStage() {
         />
       )}
 
-      {/* Source picker — "Lounge" landing, styled like the writings index:
-          small mono label up top, numbered font-sans rows staggering in. */}
-      {showPicker && (
-        <div className="fixed inset-0 z-10 overflow-y-auto px-8 md:px-16 py-10" style={{ color: PICKER_FG }}>
+      {/* The lounge: radio, or make your own. The boys go along with whatever's on,
+          or with a beat of their own while you're pointing at one of the two. */}
+      {showPicker && !making && (
+        <div className="lg fixed inset-0 z-[402] overflow-y-auto">
+          <h1 className="sr-only">Lounge</h1>
           <BackLink />
-          <span className="fixed top-[calc(1.5rem+var(--sat))] left-1/2 -translate-x-1/2 z-10 text-sm font-sans opacity-90">Lounge</span>
-
-          <div className="relative z-10 mx-auto w-full max-w-4xl pt-28">
-            <p className="mb-16 font-mono uppercase tracking-[0.25em] text-xs">play something</p>
-
-            <ul className="divide-y" style={{ borderColor: PICKER_RULE }}>
-              {/* My Playlist — the curated songs */}
-              <li className="animate-row-in" style={{ animationDelay: '0ms' }}>
-                <button onClick={playSongs} className="group flex w-full items-baseline gap-6 py-8 text-left">
-                  <span className="shrink-0 font-pixel text-sm" style={{ opacity: 0.5 }}>01</span>
-                  <span className="font-heading text-4xl md:text-6xl tracking-tight transition-opacity group-hover:opacity-70">My Playlist</span>
-                </button>
-              </li>
-
-              {/* Pick Your Own — share / upload your own audio */}
-              <li className="animate-row-in" style={{ animationDelay: '45ms' }}>
-                <label className="group flex w-full items-baseline gap-6 py-8 cursor-pointer">
-                  <span className="shrink-0 font-pixel text-sm" style={{ opacity: 0.5 }}>02</span>
-                  <span className="font-heading text-4xl md:text-6xl tracking-tight transition-opacity group-hover:opacity-70">Pick Your Own</span>
-                  <input type="file" accept="audio/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) playFile(f); }} />
-                </label>
-              </li>
-
-              {/* Lo-Fi World Radio */}
-              <li className="animate-row-in" style={{ animationDelay: '90ms' }}>
-                <button onClick={() => { setAlbumUrl(null); playElement(RADIO[0].url, `Radio · ${RADIO[0].name}`); }} className="group flex w-full items-baseline gap-6 py-8 text-left">
-                  <span className="shrink-0 font-pixel text-sm" style={{ opacity: 0.5 }}>03</span>
-                  <span className="font-heading text-4xl md:text-6xl tracking-tight transition-opacity group-hover:opacity-70">Lo-Fi World Radio</span>
-                </button>
-              </li>
-            </ul>
-
-            {error && <p className="text-red-400 text-sm mt-6">{error}</p>}
+          <div className="lg-middle">
+            <div className="lg-pick" onPointerLeave={() => setKeen(false)}>
+              <button type="button" onClick={playRadio} onPointerEnter={(e) => setKeen(e.pointerType === 'mouse')} className="transition-colors hover:text-[#2CA152]">
+                <LeanLabel>radio</LeanLabel>
+              </button>
+              <button type="button" onClick={startMaking} onPointerEnter={(e) => setKeen(e.pointerType === 'mouse')} className="transition-colors hover:text-[#2CA152]">
+                <LeanLabel>make your own</LeanLabel>
+              </button>
+              {error && <p role="alert">{error}</p>}
+            </div>
           </div>
-
-          {/* Lawn illustration — pinned to the viewport bottom. On mobile it sits
-              IN FRONT of the menu (z-20); on desktop behind it (z-0).
-              The mobile width is set so the art clears the third row: this
-              artwork is 3:2 where the previous one was ~1.93:1, and since
-              height is width/aspect, the old 175vw would stand ~100px taller
-              and bury "Lo-Fi World Radio". 136vw ≈ 175 × (1.50/1.93) keeps the
-              height the layout was tuned for. */}
-          <img
-            src="/zen/me-and-my-boys.webp"
-            alt="Me and my boys hanging out in the lawn, sharing earbuds plugged into a cassette player"
-            className="pointer-events-none select-none fixed bottom-0 left-1/2 -translate-x-1/2 max-w-none w-[136vw] md:w-[min(1000px,80vw)] z-20 md:z-0"
-          />
+          <Lawn hear={hear} />
+        </div>
+      )}
+      {making && (
+        <div className="fixed inset-0 z-[402] overflow-y-auto">
+          <Make onBack={stopMaking} />
         </div>
       )}
     </main>
