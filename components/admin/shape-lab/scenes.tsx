@@ -34,8 +34,8 @@ export type SceneDef = { name: string; /** How big its square is drawn. */ size?
 
 const BEAT = 0.5;
 
-function Player({ t, loud }: { t: number; loud: number }) {
-  const thump = (1 - wrap(t, BEAT) / BEAT) ** 2 * (0.35 + loud * 0.9);
+/** The tape player. `thump` is how far its speakers are out. */
+export function Player({ thump }: { thump: number }) {
   return (
     <>
       {/* The handle turns on two lugs, and the whole thing stands on feet. */}
@@ -64,17 +64,16 @@ function Player({ t, loud }: { t: number; loud: number }) {
   );
 }
 
-const TUFT = 'M-20 0Q-20 -24 -32 -36Q-8 -30 -6 0ZM-9 0Q-10 -38 2 -58Q12 -34 9 0ZM6 0Q8 -26 32 -34Q22 -18 20 0Z';
+export const TUFT = 'M-20 0Q-20 -24 -32 -36Q-8 -30 -6 0ZM-9 0Q-10 -38 2 -58Q12 -34 9 0ZM6 0Q8 -26 32 -34Q22 -18 20 0Z';
 
-function Grass({ t, build: full }: Shot) {
+/** What the three of them are going along with. */
+export type Groove = { /** Keeping time, 0 to 1 on every beat. */ tap: number; /** Side to side, -1 to 1 over two beats. */ nod: number; loud: number; /** The hand going to the volume, 0 to 1, and turning it. */ reach: number; twist: number; /** Heels in the air, for one and then the other. */ heel: (off: number) => number };
+/** Three boys lying about: one flat on his back, one leaning back on his hands, one on his elbows by the player. */
+export function lazing(full: Build, { tap, nod, loud, reach, twist, heel }: Groove) {
   // Slimmer and longer than the others: lying down, you need to see daylight between the limbs, and a head clear of its arm.
   const build: Build = { ...full, thick: full.thick * 0.74, head: full.head * 1.25, height: Math.max(1, full.height), arms: Math.min(1, full.arms), neck: Math.max(0, full.neck), belly: 0 };
   const z = sizes(build);
   const low = z.torso / 2;
-  const u = wrap(t, BEAT * 16);
-  const loud = key(u, [[2.3, 0], [2.7, 1], [6.4, 1], [7.6, 0]]);
-  const tap = Math.abs(Math.sin((Math.PI * u) / BEAT));
-  const nod = wave(u, 1 / (BEAT * 2));
   const ground = -z.arm / 2;
   // Flat on his back with both hands behind his head, knees up, one leg over the other and that foot keeping time.
   const sway = loud * nod * 6;
@@ -101,11 +100,9 @@ function Grass({ t, build: full }: Shot) {
     nod: -0.2 + nod * (0.06 + loud * 0.22),
   };
   // Propped on his elbows, heels going, and now and then a hand out to the volume.
-  const reach = key(u, [[1.3, 0], [1.9, 1], [2.6, 1], [3.2, 0]]);
-  const twist = Math.sin(clamp((u - 2) / 0.6) * Math.PI * 2) * 4;
   const shin = (off: number): [P, P] => {
     const knee = p(150, -z.leg / 2);
-    const a = (off ? 0.34 : -0.5) + wave(u, 1 / (BEAT * 4), off) * (0.2 + loud * 0.18);
+    const a = (off ? 0.34 : -0.5) + heel(off) * (0.2 + loud * 0.18);
     return [knee, add(knee, { x: Math.sin(a), y: -Math.cos(a) }, 76)];
   };
   const dial: Pose = {
@@ -121,19 +118,37 @@ function Grass({ t, build: full }: Shot) {
       <Figure pose={pose} look={look} build={pillow ? { ...build, spine: 0, neck: -0.15 } : build} pillow={pillow} />
     </g>
   );
+  return {
+    flat: (at: P) => boy(flat, wears('joy', C.yellow, C.navy, C.cream), at, 1, true),
+    lounge: (at: P) => boy(lounge, wears('joy', C.pink, C.cream, C.dark, C.orange, C.tan), at, -1),
+    dial: (at: P) => boy(dial, wears('cap', C.cream, C.purple, C.yellow, C.red), at, 1),
+  };
+}
+
+function Grass({ t, build }: Shot) {
+  const u = wrap(t, BEAT * 16);
+  const loud = key(u, [[2.3, 0], [2.7, 1], [6.4, 1], [7.6, 0]]);
+  const boys = lazing(build, {
+    loud,
+    tap: Math.abs(Math.sin((Math.PI * u) / BEAT)),
+    nod: wave(u, 1 / (BEAT * 2)),
+    reach: key(u, [[1.3, 0], [1.9, 1], [2.6, 1], [3.2, 0]]),
+    twist: Math.sin(clamp((u - 2) / 0.6) * Math.PI * 2) * 4,
+    heel: (off) => wave(u, 1 / (BEAT * 4), off),
+  });
   return (
     <>
       <rect width={S} height={S} fill={C.green} />
       {[[84, 440, 0.62], [716, 236, 0.5], [420, 470, 0.56], [330, 128, 0.46], [96, 690, 0.7], [736, 560, 0.6], [560, 120, 0.42]].map(([x, y, k], i) => (
         <path key={i} d={TUFT} fill={C.leaf} transform={`translate(${x} ${y}) scale(${k}) skewX(${(wave(t, 0.25, x / 300) * 5).toFixed(1)})`} />
       ))}
-      {boy(flat, wears('joy', C.yellow, C.navy, C.cream), p(262, 290), 1, true)}
-      {boy(lounge, wears('joy', C.pink, C.cream, C.dark, C.orange, C.tan), p(560, 462), -1)}
+      {boys.flat(p(262, 290))}
+      {boys.lounge(p(560, 462))}
       <g transform="translate(594 652) scale(0.4)">
         <Shadow x={0} y={2} w={440} fill={C.shade} />
-        <Player t={u} loud={loud} />
+        <Player thump={(1 - wrap(u, BEAT) / BEAT) ** 2 * (0.35 + loud * 0.9)} />
       </g>
-      {boy(dial, wears('cap', C.cream, C.purple, C.yellow, C.red), p(300, 652), 1)}
+      {boys.dial(p(300, 652))}
     </>
   );
 }

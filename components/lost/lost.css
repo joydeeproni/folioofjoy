@@ -1,0 +1,20 @@
+/* Over the site's own edge strips (400), which would cut the map off. */
+.lost { position: relative; z-index: 401; height: 100dvh; overflow: hidden; background: #ffcf56; color: #24338a; font-family: 'Type of Joy Display', sans-serif; }
+.lost-picture, .lost-picture svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lost-words {
+  position: absolute;
+  inset: 0 calc(3rem + var(--sar, 0px)) 0 auto;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1rem;
+  width: 31vw;
+}
+.lost-words p { font-size: 1.5rem; line-height: 1; }
+.lost-words h1 { font-size: clamp(2.5rem, 5.4vw, 6rem); font-weight: 600; line-height: 1; letter-spacing: -0.025em; text-wrap: balance; }
+.lost-home { margin-top: 0.5rem; padding-block: 0.5rem; font-size: 1.5rem; line-height: 1; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
+/* The same point where the picture goes under the words. */
+@media (max-aspect-ratio: 11/10) {
+  .lost-words { inset: calc(3.5rem + var(--sat, 0px)) 1.5rem auto; width: auto; gap: 0.75rem; }
+  .lost-words h1 { font-size: clamp(2.25rem, 11.5vw, 5.5rem); }
+}

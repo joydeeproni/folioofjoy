@@ -352,6 +352,8 @@ type FigureProps = {
   /** Both arms behind them, under their head. */
   pillow?: boolean;
   asleep?: boolean;
+  /** A moment of the monitor's mood to hold on to. */
+  mood?: number;
   aah?: number;
   /** How far back the feet were a moment ago, near then far. */
   trail?: [P, P];
@@ -371,7 +373,7 @@ export const outline = (body: P[], waist: P, neck: P, half: number, b: Build, tu
   return sculpt(body, waist, neck, half, [...some(lerp(1, 0.6, turned)), ...both], [...some(0.6 * turned), ...both, { by: b.chest * (1 - turned), at: 0.62, over: 0.6 }, { by: b.frontHip * (1 - turned), at: -0.15, over: 0.42 }]);
 };
 /** The body is one skin round the hips and the shoulders. Top and trousers are two colours on it, and the arms and legs turn on its own round corners. */
-export function Figure({ pose, look, build = BUILD, bones, plain, between, tail, scarf, hold, part, pillow, asleep, aah, trail, flap }: FigureProps) {
+export function Figure({ pose, look, build = BUILD, bones, plain, between, tail, scarf, hold, part, pillow, asleep, mood: held, aah, trail, flap }: FigureProps) {
   const clip = `sl-${useId()}`;
   const z = sizes(build);
   const { hip, arms, legs, nod = 0 } = pose;
@@ -418,9 +420,10 @@ export function Figure({ pose, look, build = BUILD, bones, plain, between, tail,
   const limbOf = (i: 0 | 1) => ({ from: seats[i], knee: legs[i][0], ankle: legs[i][1], width: z.leg, drop: z.foot, build });
   const leg = (i: 0 | 1) => <Leg {...limbOf(i)} fill={c(look.legs)} out={i || between ? [body] : [body, legMass(limbOf(1))]} waist={{ at: waist, up: cut, fill: c(look.top), front }} trail={build.smear ? trail?.[i] : undefined} />;
   const strand = (root: P, steps: P[], from: number, to: number) => chain([{ ...root, r: from }, ...steps.map((q, i) => ({ ...add(root, q), r: from + ((to - from) * (i + 1)) / steps.length }))]);
-  if (part === 'arm') return arm(0);
   // A monitor's big enough to be in front of its own shoulder.
-  const face = plain ? <circle cx={headAt.x} cy={headAt.y} r={size} fill={plain} /> : <Head look={look} at={headAt} size={size} tilt={tilt} aah={aah} hair={build.hair} t={build.t} asleep={asleep} />;
+  const face = plain ? <circle cx={headAt.x} cy={headAt.y} r={size} fill={plain} /> : <Head look={look} at={headAt} size={size} tilt={tilt} aah={aah} hair={build.hair} t={held ?? build.t} asleep={asleep} />;
+  // With an arm up, a small head would be lost behind it.
+  if (part === 'arm') return <>{arm(0)}{face}</>;
   const shirt = trim(trunk, waist, { x: -cut.x, y: -cut.y });
   // Sitting, the front of it's squeezed, and two go up from the waist like the folds in a curtain.
   const tight = smooth(clamp((thigh.x * fwd.x + thigh.y * fwd.y - 0.4) / 0.4));

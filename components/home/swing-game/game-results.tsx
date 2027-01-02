@@ -28,7 +28,10 @@ function Row({ e }: { e: BoardEntry }) {
   );
 }
 
-export function GameResults({ result, onRetry, onBack }: { result: RunResult; onRetry: () => void; onBack: () => void }) {
+/** What sweeps in ahead of the page, from where the one on the swing went. */
+const SWEEP = ['#ff94b2', '#f1eafc', '#5ba7e6'];
+
+export function GameResults({ result, left, onRetry, onBack }: { result: RunResult; /** They flew off to the left. */ left?: boolean; onRetry: () => void; onBack: () => void }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [armed, setArmed] = useState(false);
   useEffect(() => {
@@ -43,16 +46,19 @@ export function GameResults({ result, onRetry, onBack }: { result: RunResult; on
   const note = NOTE[status];
 
   return (
+    <div className="swing-end" data-left={left || undefined}>
+    {SWEEP.map((fill, i) => <div key={fill} aria-hidden className="swing-sweep fixed inset-0 z-[59]" style={{ background: fill, animationDelay: `${i * 70}ms` }} />)}
     <div
       ref={rootRef}
       role="dialog"
       aria-modal="true"
       aria-label="Your score"
-      className="fixed inset-0 z-[60] flex flex-col items-center overflow-y-auto bg-black px-5 py-8 text-white animate-in fade-in duration-300"
+      className="swing-sweep fixed inset-0 z-[60] flex flex-col items-center overflow-y-auto bg-black px-5 py-8 text-white"
+      style={{ animationDelay: `${SWEEP.length * 70}ms` }}
     >
       <p className="sr-only" aria-live="polite">You scored {score} taps.</p>
       {/* my-auto, not justify-center: centred when it fits, scrollable from the top when it doesn't. */}
-      <div className="my-auto w-[min(100%,400px)]">
+      <div className="swing-score my-auto w-[min(100%,400px)]">
         <div className="text-center">
           <div className="font-mono text-[72px] leading-none tabular-nums text-[#f4c51b]">{score}</div>
           <div className="mt-3.5 text-[15px]">your score</div>
@@ -82,6 +88,7 @@ export function GameResults({ result, onRetry, onBack }: { result: RunResult; on
           <CircleButton label="BACK" arcText="BACK TO HOME" size={72} onClick={armed ? onBack : undefined} />
         </div>
       </div>
+    </div>
     </div>
   );
 }

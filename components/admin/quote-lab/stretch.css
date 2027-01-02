@@ -75,8 +75,9 @@ body:has(.st-stage) .dialkit-root { display: none; }
 .st-word[data-open] + .st-dot { opacity: 0; }
 /* Forgiving at the edges, so it doesn't flicker shut. */
 .st-word[data-open] .st-chip::before { content: ''; position: absolute; inset: -0.24em -0.22em -0.12em; }
-.st-word:has(a:focus-visible) .st-chip { outline: 0.02em solid; outline-offset: 0.05em; }
-.st-word a { outline: none; }
+.st-word:has(:is(a, button):focus-visible) .st-chip { outline: 0.02em solid; outline-offset: 0.05em; }
+.st-word :is(a, button) { outline: none; }
+button.st-link { cursor: pointer; letter-spacing: inherit; }
 /* What opens is lit: a stretch of the tube's colours shows through each word. The
    padding gives the tails of the j and the f room, as only the box is painted. */
 .st-quote[data-mark='line'] .st-link { text-decoration: underline #2ca152 0.05em; text-underline-offset: 0.11em; text-decoration-skip-ink: none; }
@@ -86,7 +87,7 @@ body:has(.st-stage) .dialkit-root { display: none; }
   margin-inline: -0.12em;
   padding-inline: 0.12em;
   color: transparent;
-  background: var(--tube) var(--from, 0) 0 / var(--wash, 100%) 100% no-repeat text;
+  background: var(--tube) var(--from, 0) 0 / var(--wash, 200%) 100% repeat-x text;
   -webkit-background-clip: text;
 }
 .st-label {
@@ -104,7 +105,15 @@ body:has(.st-stage) .dialkit-root { display: none; }
   transform-origin: 0.12em calc(100% - var(--base, 0.2em));
   background-image: linear-gradient(var(--white), var(--white)), var(--tube);
   background-position: 0 0, var(--from, 0) 0;
-  background-size: 100% 100%, var(--wash, 100%) 100%;
+  background-size: 100% 100%, var(--wash, 200%) 100%;
+}
+/* And so are the rest of them, once the desk's switch is on. */
+.st-quote[data-mark='tube'] .st-plain[data-lit] {
+  margin-inline: -0.12em;
+  padding-inline: 0.12em;
+  color: transparent;
+  background: linear-gradient(var(--white), var(--white)) text, var(--tube) var(--from, 0) 0 / var(--wash, 200%) 100% repeat-x text;
+  -webkit-background-clip: text;
 }
 .st-label { color: color-mix(in srgb, #fff calc(var(--o, 0) * 100%), #2ca152); }
 /* A scene is the whole chip: it opens around the word like a window, and the word
@@ -114,6 +123,12 @@ body:has(.st-stage) .dialkit-root { display: none; }
 .st-scene { --out: calc(max(var(--o, 0) - 0.9, 0) * -10em); position: absolute; inset: 0; clip-path: inset(var(--out) round 0.287em); opacity: calc(var(--o, 0) * 2); }
 .st-scene .ui-scene { position: absolute; left: 50%; top: 0; width: 2.7em; translate: -50% 0; }
 .st-chip[data-scene] .st-label { bottom: calc(0.42em - var(--base, 0.2em)); opacity: calc(1 - var(--o, 0) * 3); pointer-events: none; }
+/* The way into the game, like a badge on the corner. Always its own size, whatever the line's is. */
+.st-go { position: absolute; left: 0; bottom: 0; translate: -14% 38%; transform: scale(0); font: 400 1rem / 1 'Type of Joy Mono', monospace; letter-spacing: 0; transition: transform 140ms ease-in; }
+.st-word[data-open] .st-go { transform: scale(var(--un, 1)); transition: transform 420ms cubic-bezier(.3, 1.6, .5, 1) 160ms; }
+.st-scene { cursor: pointer; }
+/* The game has grown out of it, and is drawn in its place. */
+.st-stage[data-away] .st-chip[data-scene] { visibility: hidden; }
 /* Taller than the chip, so it stands out of it above and below. */
 .st-widget {
   position: absolute;

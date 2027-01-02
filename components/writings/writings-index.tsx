@@ -1,7 +1,8 @@
 'use client';
 
 import { SiteLink } from '@/components/site-link';
-import { ArcDial } from '@/components/arc-dial';
+import { BackLink } from '@/components/back-link';
+import { PageStrip, StripPicker, StripTab } from '@/components/page-strip';
 import { useEffect, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import type { WritingListItem } from '@/lib/content/types';
@@ -53,18 +54,17 @@ const RESOURCES: { title: string; desc: string; href?: string; wip?: boolean }[]
 // ?tab= value, so renaming it would strand anyone mid-visit and break existing
 // ?tab=resources links for no visible gain.
 type TabKey = 'resources' | 'cases' | 'thoughts';
-// Dial order: Cases, the default, sits in the middle of the arc with the
-// other two either side of it.
+// Order in the strip: Cases, the default, sits in the middle with the other
+// two either side of it.
 const TABS: { key: TabKey; label: string }[] = [
   { key: 'thoughts', label: 'Thoughts' },
   { key: 'cases', label: 'Cases' },
   { key: 'resources', label: 'Tools' },
 ];
 
-const DIAL_ITEMS = TABS.map((t) => ({ value: t.key, label: t.label }));
-const DIAL_ID = 'writings';
-// Each list is the panel for its dial tab.
-const panel = (k: TabKey) => ({ role: 'tabpanel', 'aria-labelledby': `${DIAL_ID}-tab-${k}` }) as const;
+const STRIP_ITEMS = TABS.map((t) => ({ value: t.key, label: t.label }));
+// Each list goes by the name of its word in the strip.
+const panel = (k: TabKey) => ({ 'aria-label': TABS.find((t) => t.key === k)!.label });
 
 const isTabKey = (v: string | null): v is TabKey =>
   v === 'resources' || v === 'cases' || v === 'thoughts';
@@ -187,23 +187,8 @@ function Row({
 // remounts it so the CSS animation replays.
 const rowAnim = (i: number) => ({ className: 'animate-row-in', style: { animationDelay: `${i * 45}ms` } });
 
-// Below Tailwind's md breakpoint. Starts false (the server render) and
-// corrects on mount.
-function useNarrow() {
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)');
-    const on = () => setNarrow(mq.matches);
-    on();
-    mq.addEventListener('change', on);
-    return () => mq.removeEventListener('change', on);
-  }, []);
-  return narrow;
-}
-
 export function WritingsIndex({ writings }: { writings: WritingListItem[] }) {
   const [tab, setTab] = useState<TabKey>('cases');
-  const narrow = useNarrow();
 
   // Restore the tab + scroll from a prior visit (e.g. coming back from a case
   // study), so returning lands where you left off — on the Cases tab if that's
@@ -240,32 +225,11 @@ export function WritingsIndex({ writings }: { writings: WritingListItem[] }) {
   }, []);
 
   return (
-    <div className="max-w-4xl mx-auto pt-36 md:pt-20">
-      {/* The tab dial, etched into the top edge of the viewport: the wheel
-          hangs from above, its ends running off the top, labels underneath.
-          Fixed, so it stays to hand down the list; the backdrop fades the rows
-          out as they scroll up under it. Drag, fling, tap or arrow-key it.
-          Content swaps on release, while the dial is still settling. */}
-      <div
-        className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center pt-[var(--sat)] pb-8"
-        style={{ background: 'linear-gradient(180deg, #0B0B0B 65%, rgba(11,11,11,0))' }}
-      >
-        <ArcDial
-          items={DIAL_ITEMS}
-          value={tab}
-          onValueChange={setTab}
-          aria-label="Writings"
-          idBase={DIAL_ID}
-          flip
-          straight
-          // On wider screens the ruler sits level with the BACK disc: needle
-          // top to label bottom (top+6 … top+60) centres on the disc's middle,
-          // 50px down (20px inset + 60px disc / 2). On phones the disc owns the
-          // top-left corner and would cover Thoughts, so the ruler drops below it.
-          flipPad={narrow ? 72 : 17}
-          className="pointer-events-auto max-w-4xl"
-        />
-      </div>
+    <div className="max-w-4xl mx-auto pt-20">
+      <BackLink strip />
+      <PageStrip over right={<StripTab href="/preview">work</StripTab>}>
+        <StripPicker items={STRIP_ITEMS} value={tab} onValueChange={setTab} aria-label="Writings" />
+      </PageStrip>
 
       {tab === 'resources' && (
         <ul key="resources" {...panel('resources')} className="divide-y" style={{ borderColor: RULE }}>

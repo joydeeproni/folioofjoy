@@ -23,7 +23,8 @@
   -webkit-user-select: none;
 }
 /* The page is a sheet tucked under the strip, so the strip runs on behind its corners. */
-.strip::before { content: ''; position: absolute; inset: var(--strip) 0 0; border-radius: 0.75rem 0.75rem 0 0; background: #000; }
+.strip::before { content: ''; position: absolute; inset: var(--strip) 0 0; border-radius: 0.75rem 0.75rem 0 0; background: #000; pointer-events: none; }
+.strip[data-over]::before { bottom: calc(-0.75rem - var(--words)); background: linear-gradient(#000 70%, transparent); }
 .strip-side { display: flex; gap: 1.375rem; }
 .strip-side:first-child { grid-column: 1; }
 .strip-side:last-child { grid-column: 3; justify-content: flex-end; }

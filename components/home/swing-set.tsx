@@ -1,243 +1,126 @@
 'use client';
 
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSyncExternalStore } from 'react';
-import { useAnimationFrame } from 'motion/react';
-import { paintSwingScene, SCENE_H, SCENE_W, SWING_INTRO, type KidStyle, type PushEffect } from './swing-scene';
-import { ARC_START_RAD, countsAsKeyTap, countsAsPointerTap, isAssistiveClick } from '@/lib/swing-game/rules';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { inScene, SITTING, STANDING } from '@/components/admin/shape-lab/bodies';
+import { PALETTES } from '@/components/admin/shape-lab/palettes';
+import { lately, SwingGame, type Opening } from '@/components/admin/shape-lab/swing-game';
+import { advance, newRide, paceOf, ready, tap, widthOf, type Ride } from '@/lib/swing-game/ride';
+import { swingSounds } from './swing-game/sounds';
 
 export interface SwingSetHandle {
-  readonly element: HTMLCanvasElement | null;
   readonly angle: number;
-  energize: (active: boolean) => void;
-  kick: (pitch?: number) => void;
-  setArcCap: (radians: number | null) => void; // null restores the default 26° cap
+  kick: () => void;
+  /** Calm again, for the next go. */
+  rest: () => void;
+  /** Time's up: the next time they're on their way up they let go, and fly out of the picture. Settles once they're gone. */
+  launch: () => Promise<void>;
+  /** Which way they left: 1 to the right, -1 to the left. */
+  readonly way: number;
 }
+/** How long the small picture takes to become the whole page, in ms. */
+export const OPENING = 760;
 
-const IDLE = 12 * Math.PI / 180;
-const HOVER = 18 * Math.PI / 180;
-const PUSH = ARC_START_RAD;
-const FREQUENCY = 2 * Math.PI / 3.6;
-const MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-function subscribeMotion(onChange: () => void) {
-  const media = window.matchMedia(MOTION_QUERY);
-  media.addEventListener('change', onChange);
-  return () => media.removeEventListener('change', onChange);
-}
-const reducedMotion = () => window.matchMedia(MOTION_QUERY).matches;
-const serverMotion = () => true;
+// Loose arms and legs: what hangs off something gets there late, and left and right never move as one.
+// The frame and the rope are the real thing, and stay stiff.
+const RUBBER = { follow: 1, apart: 1 };
+const BODY = { ...inScene(STANDING), ...RUBBER };
+const SEATED = { ...inScene(SITTING), ...RUBBER };
+// The same picture as the one in the quote, so one can grow into the other.
+const COLOURS = { ...PALETTES.lilac, frame: '#6a51bd', rope: PALETTES.lilac.frame };
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const started = () => {
+  const from = performance.now() - lately.at < 400 ? (lately.s as { a: number; v: number }) : null;
+  return from ? { ...newRide(), a: from.a, v: from.v * 0.7 } : newRide();
+};
+const never = () => () => {};
+export const EASE = 'cubic-bezier(.6, 0, .1, 1)';
 
-// Soft edges: the outer quarter each side and the band below the old box.
-const FADE =
-  'linear-gradient(to right, transparent 0%, #000 24%, #000 76%, transparent 100%), ' +
-  'linear-gradient(to bottom, #000 70%, transparent 100%)';
+// The two friends, filling whatever they're put in. They're drawn by the shape system;
+// how they swing is worked out in lib/swing-game/ride.ts, and it's kicks that make it wilder.
+export const SwingSet = forwardRef<SwingSetHandle, { className?: string; /** The small picture it grows out of. */ from?: () => SVGSVGElement | null }>(function SwingSet({ className, from }, ref) {
+  const box = useRef<HTMLSpanElement>(null);
+  const opening = useRef<Opening | null>(null);
+  const ride = useRef<Ride>(null as unknown as Ride);
+  ride.current ??= started();
+  const launch = useRef<{ done: () => void; out: number; way: number } | null>(null);
+  const sounds = useRef<ReturnType<typeof swingSounds> | null>(null);
+  // Drawn in the browser only: the server's sums come out a hair different.
+  const here = useSyncExternalStore(never, () => true, () => false);
 
-// The entrance: 'hold' keeps the swing empty, 'play' runs the walk-in (the
-// computer boy sits, the kid pushes), 'off' is the settled scene.
-export type SwingIntro = 'off' | 'hold' | 'play';
+  useEffect(() => () => {
+    sounds.current?.close();
+    sounds.current = null;
+  }, []);
+  useImperativeHandle(ref, () => ({
+    get angle() { return ride.current.a; },
+    kick() {
+      const r = ride.current;
+      tap(r);
+      (sounds.current ??= swingSounds()).chirp(1 + Math.min(r.taps, 120) / 170 + r.heat * 0.25);
+    },
+    rest() {
+      launch.current = null;
+      ride.current = { ...newRide(), a: ride.current.a, v: ride.current.v / 3 };
+    },
+    launch() {
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+      return new Promise<void>((done) => { launch.current = { done, out: -1, way: 1 }; });
+    },
+    get way() { return launch.current?.way ?? 1; },
+  }), []);
 
-// Swing speed the kid's first push gives, about a 17° arc that the idle
-// drive then eases down to the usual 12°.
-const FIRST_PUSH = FREQUENCY * 0.3;
+  const seen = useCallback<Opening>(() => opening.current?.() ?? null, []);
+  const drive = useCallback((seconds: number) => {
+    const r = ride.current;
+    const { a, loops } = r;
+    const go = launch.current;
+    advance(r, seconds);
+    if (go && go.out < 0 && ready(r, seconds)) {
+      Object.assign(go, { out: 0, way: Math.sign(r.v) });
+      sounds.current?.whee();
+    } else if (go && go.out >= 0) {
+      // What's left is an empty swing.
+      r.v *= Math.exp(-seconds * 1.8);
+      if (go.out < 0.8 && (go.out += seconds) >= 0.8) go.done();
+    }
+    const spin = r.v * paceOf(r.heat);
+    if (r.loops > loops) sounds.current?.over(r.loops);
+    // Swish, every time they come past the bottom. It starts early, so it's loudest just as they do.
+    const soon = (at: number) => at + spin * 0.09;
+    if (Math.abs(r.a) < 1.5 && Math.sign(soon(a)) !== Math.sign(soon(r.a))) sounds.current?.swish(spin);
+    const wide = widthOf(r);
+    return { a: r.a, v: r.v, wide, top: Math.max(0.5, Math.hypot(r.v, 2 * 1.745 * Math.sin(Math.min(wide, 2.6) / 2))), heat: r.heat, spin, taps: r.taps, off: !!go && go.out >= 0 };
+  }, []);
 
-export const SwingSet = forwardRef<SwingSetHandle, { className?: string; interactive?: boolean; onTap?: () => void; intro?: SwingIntro; kid?: KidStyle }>(
-  function SwingSet({ className, interactive = false, onTap, intro = 'off', kid = 'round' }, ref) {
-    const canvasRef = useRef<HTMLCanvasElement>(null);
-    const contextRef = useRef<CanvasRenderingContext2D | null>(null);
-    const audioRef = useRef<AudioContext | null>(null);
-    const lastPush = useRef(-Infinity);
-    const effect = useRef<PushEffect | undefined>(undefined);
-    const energized = useRef(false);
-    const cap = useRef(PUSH);
-    const state = useRef({ angle: 0, velocity: FREQUENCY * IDLE, boost: 0, speed: 1 });
-    const reduce = useSyncExternalStore(subscribeMotion, reducedMotion, serverMotion);
-    const kidStyle = useRef(kid);
-    kidStyle.current = kid;
-    const introMode = useRef(intro);
-    introMode.current = intro;
-    const introStart = useRef<number | null>(null);
-    const introDone = useRef(intro === 'off');
-    const pushed = useRef(false);
+  // It starts exactly over the small one, and the edge of it runs out to the edges of the page.
+  useLayoutEffect(() => {
+    const [el, svg, small] = [box.current, box.current?.querySelector('svg'), from?.()];
+    const [big, was] = [svg?.getScreenCTM(), small?.getScreenCTM()];
+    if (!el || !small || !big || !was || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const r = small.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    const q = was.a / big.a;
+    const t = { x: was.e - b.left + q * (b.left - big.e), y: was.f - b.top + q * (b.top - big.f) };
+    el.style.transformOrigin = '0 0';
+    const move = el.animate([{ transform: `translate(${t.x}px, ${t.y}px) scale(${q})` }, { transform: 'translate(0, 0) scale(1)' }], { duration: OPENING, easing: EASE, fill: 'backwards' });
+    opening.current = () => {
+      const at = move.effect?.getComputedTiming().progress;
+      if (at == null || at >= 1) return null;
+      const k = lerp(q, 1, at) * big.a;
+      // Where the drawing's own 0, 0 is on the page right now.
+      const o = { x: b.left + lerp(t.x, 0, at) + lerp(q, 1, at) * (big.e - b.left), y: b.top + lerp(t.y, 0, at) + lerp(q, 1, at) * (big.f - b.top) };
+      const edge = { x: lerp(r.left, 0, at), y: lerp(r.top, 0, at), w: lerp(r.width, window.innerWidth, at), h: lerp(r.height, window.innerHeight, at) };
+      return { at, x: (edge.x - o.x) / k, y: (edge.y - o.y) / k, w: edge.w / k, h: edge.h / k, r: ((r.height * 0.22) * (1 - at)) / k };
+    };
+    return () => {
+      move.cancel();
+      opening.current = null;
+    };
+  }, [from, here]);
 
-    const playPush = useCallback((pitch = 1) => {
-      // Only create/resume audio in a user gesture; no autoplay or downloaded asset.
-      try {
-        const audio = audioRef.current ??= new AudioContext();
-        if (audio.state === 'suspended') void audio.resume().catch(() => {});
-        const oscillator = audio.createOscillator();
-        const gain = audio.createGain();
-        const now = audio.currentTime;
-        oscillator.type = 'triangle';
-        oscillator.frequency.setValueAtTime(390 * pitch, now);
-        oscillator.frequency.exponentialRampToValueAtTime(780 * pitch, now + 0.07);
-        oscillator.frequency.exponentialRampToValueAtTime(590 * pitch, now + 0.17);
-        gain.gain.setValueAtTime(0, now);
-        gain.gain.linearRampToValueAtTime(0.055, now + 0.008);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-        gain.gain.linearRampToValueAtTime(0, now + 0.21);
-        oscillator.connect(gain);
-        gain.connect(audio.destination);
-        oscillator.start(now);
-        oscillator.stop(now + 0.22);
-        oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
-      } catch {
-        // The push still works when audio is unavailable.
-      }
-    }, []);
-
-    // iOS only unlocks audio on touch-end, not touch-start, so taps routed through
-    // pointerdown also need this on pointerup or the chirp never sounds there.
-    const unlockAudio = useCallback(() => {
-      try {
-        const audio = audioRef.current ??= new AudioContext();
-        if (audio.state === 'suspended') void audio.resume().catch(() => {});
-      } catch {
-        // No audio; the push still works.
-      }
-    }, []);
-
-    const energize = useCallback((active: boolean) => { energized.current = active; }, []);
-    const kick = useCallback((pitch = 1) => {
-      // A tap during the entrance skips to the settled scene.
-      introDone.current = true;
-      const now = performance.now();
-      if (now - lastPush.current < 120) return;
-      lastPush.current = now;
-      if (!reduce) {
-        const s = state.current;
-        s.boost = Math.min(1, s.boost + 0.75);
-        // Add momentum in the current direction, capped at the maximum arc.
-        // Position never jumps, even when clicking at a turning point. A
-        // raised cap (the tap game) also adds a harder shove per push.
-        const limit = FREQUENCY * Math.sqrt(Math.max(0, 2 * (Math.cos(s.angle) - Math.cos(cap.current))));
-        const direction = Math.sign(s.velocity) || -Math.sign(s.angle) || 1;
-        s.velocity = direction * Math.min(limit, Math.abs(s.velocity) + 0.16 + (cap.current - PUSH) * 0.25);
-        effect.current = { age: 0, angle: s.angle };
-      }
-      playPush(pitch);
-    }, [reduce, playPush]);
-    const setArcCap = useCallback((radians: number | null) => { cap.current = radians ?? PUSH; }, []);
-    useImperativeHandle(ref, () => ({
-      get element() { return canvasRef.current; },
-      get angle() { return state.current.angle; },
-      energize, kick, setArcCap,
-    }), [energize, kick, setArcCap]);
-
-    useEffect(() => {
-      contextRef.current = canvasRef.current?.getContext('2d') ?? null;
-      if (contextRef.current) paintSwingScene(contextRef.current, 0, 0, undefined, introDone.current ? undefined : 0, { kid: kidStyle.current });
-      return () => {
-        contextRef.current = null;
-        if (audioRef.current) void audioRef.current.close().catch(() => {});
-        audioRef.current = null;
-      };
-    }, []);
-
-    useAnimationFrame((time, delta) => {
-      const context = contextRef.current;
-      if (!context) return;
-      const s = state.current;
-      if (reduce) introDone.current = true;
-
-      let introT: number | undefined;
-      if (!introDone.current) {
-        if (introMode.current === 'play') {
-          introStart.current ??= time;
-          introT = (time - introStart.current) / 1000;
-        } else introT = 0;
-        if (introT >= SWING_INTRO.end) {
-          introDone.current = true;
-          introT = undefined;
-        }
-      }
-      // Before the kid's push the swing hangs still.
-      if (introT !== undefined && introT < SWING_INTRO.push) {
-        s.angle = 0;
-        s.velocity = 0;
-        if (canvasRef.current?.getClientRects().length) paintSwingScene(context, 0, 0, undefined, introT, { kid: kidStyle.current, time });
-        return;
-      }
-      if (introT !== undefined && !pushed.current) {
-        pushed.current = true;
-        s.velocity = FIRST_PUSH;
-        effect.current = { age: 0, angle: 0 };
-      }
-      if (reduce) {
-        if (s.angle !== 0 || s.boost !== 0 || effect.current) paintSwingScene(context, 0, 0, undefined, undefined, { kid: kidStyle.current });
-        s.angle = 0;
-        s.velocity = FREQUENCY * IDLE;
-        s.boost = 0;
-        s.speed = 1;
-        effect.current = undefined;
-        return;
-      }
-      const elapsed = Math.min(delta / 1000, 0.05);
-      const steps = Math.max(1, Math.ceil(elapsed * 240));
-      const dt = elapsed / steps;
-      for (let step = 0; step < steps; step++) {
-        s.boost *= Math.exp(-dt / 3);
-        s.speed += (1 + 0.75 * s.boost - s.speed) * (1 - Math.exp(-dt / 0.18));
-        const base = energized.current ? HOVER : IDLE;
-        const target = base + (cap.current - base) * s.boost;
-        const targetEnergy = FREQUENCY ** 2 * (1 - Math.cos(target));
-        const energy = s.velocity ** 2 / 2 + FREQUENCY ** 2 * (1 - Math.cos(s.angle));
-        const drive = 1.5 * Math.max(-2, 1 - energy / targetEnergy);
-        s.velocity += (-(FREQUENCY ** 2) * Math.sin(s.angle) + drive * s.velocity) * dt * s.speed;
-        s.angle += s.velocity * dt * s.speed;
-      }
-      if (effect.current) {
-        effect.current.age += elapsed;
-        if (effect.current.age >= 0.6) effect.current = undefined;
-      }
-      if (canvasRef.current?.getClientRects().length) paintSwingScene(context, s.angle, s.velocity, effect.current, introT, { kid: kidStyle.current, time });
-    });
-
-    // The scene is drawn twice as wide as the swing set's box, and taller below
-    // it, so the characters can walk in from well outside it. The overflow is
-    // pulled back with negative margins (layout keeps the old 320×260 box) and
-    // faded out toward the edges, so they come out of the dark rather than
-    // through the side of an invisible rectangle.
-    const canvas = <canvas
-      ref={canvasRef}
-      width={SCENE_W}
-      height={SCENE_H}
-      aria-hidden="true"
-      data-swing-scene="pixel-3d"
-      className="block h-auto max-w-none select-none pointer-events-none"
-      style={{
-        imageRendering: 'pixelated',
-        width: '200%',
-        marginLeft: '-50%',
-        marginBottom: `${-((SCENE_H - 260) / SCENE_W) * 200}%`,
-        maskImage: FADE,
-        WebkitMaskImage: FADE,
-        maskComposite: 'intersect',
-        WebkitMaskComposite: 'source-in',
-      }}
-    />;
-
-    if (!interactive) return <div className={className} aria-hidden="true">{canvas}</div>;
-    return <button
-      type="button"
-      aria-label="Push the swing. Tap quickly five times to play"
-      // With onTap the parent owns every tap (the tap game counts them); pointerdown
-      // fires on touch-start, so counting has no click delay. Without it, a click pushes.
-      // Screen readers and voice control send only a click (detail 0), so it counts too.
-      onClick={onTap ? (e) => { if (isAssistiveClick(e)) onTap(); } : () => kick()}
-      onPointerDown={onTap ? (e) => { if (countsAsPointerTap(e)) onTap(); } : undefined}
-      onPointerUp={onTap ? unlockAudio : undefined}
-      onKeyDown={onTap ? (e) => { if (countsAsKeyTap(e)) { e.preventDefault(); onTap(); } } : undefined}
-      // Space would otherwise fire a keyboard click on release and count twice.
-      onKeyUp={onTap ? (e) => { if (e.key === ' ') e.preventDefault(); } : undefined}
-      onPointerEnter={() => energize(true)}
-      onPointerLeave={() => energize(false)}
-      onFocus={() => energize(true)}
-      onBlur={() => energize(false)}
-      className={`group pointer-events-none cursor-pointer touch-manipulation select-none border-0 bg-transparent p-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f4c51b] ${className ?? ''}`}
-    >
-      {canvas}
-      {/* Keep the empty corners transparent to the quote links behind the art. */}
-      <span aria-hidden="true" className="absolute inset-0 pointer-events-auto"
-        style={{ clipPath: 'polygon(15% 6%, 85% 28%, 97% 84%, 71% 95%, 4% 73%, 3% 65%)' }} />
-    </button>;
-  },
-);
+  return (
+    <span ref={box} className={className} aria-hidden="true">
+      {here && <SwingGame opening={seen} palette={COLOURS} build={BODY} seated={SEATED} drive={drive} />}
+    </span>
+  );
+});

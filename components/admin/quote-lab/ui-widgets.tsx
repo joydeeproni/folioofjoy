@@ -4,6 +4,7 @@ import { useEffect, useId, useReducer, useRef, useSyncExternalStore, type Compon
 
 import { beats, kitOf, sound, tempo, voice, type Control } from './drums';
 import { SwingScene } from './swing-scene';
+import { AS_IS, inkAt, timesAt, tube, tweaks, weightAt, type Dial } from './tweaks';
 import './ui-widgets.css';
 
 // Small pieces of finished interface, all drawn on one 210 × 90 face so any of
@@ -705,6 +706,174 @@ function SignUp({ on, still }: WidgetProps) {
           );
         })}
       </svg>
+    </Face>
+  );
+}
+
+// The quote's own desk. One dial for how heavy its letters are, one for how many colours
+// fit across it, a switch that lights all of it, and a slider that turns the colours.
+const DIALS = [{ id: 'weight', x: 37, name: 'How heavy the letters are' }, { id: 'spread', x: 98, name: 'How many colours fit across' }] as const;
+const DIAL_Y = 37;
+const SWITCH = { x: 139, y: 24, w: 54, h: 26 };
+const HUES = { from: 21, to: 189, y: 83 };
+const CLICKS = 24;
+const arc = (x: number, y: number, r: number, v: number) => {
+  const at = (k: number) => `${f(x + Math.sin((k - 0.5) * TAU * 0.75) * r)} ${f(y - Math.cos((k - 0.5) * TAU * 0.75) * r)}`;
+  return `M${at(0)}A${r} ${r} 0 ${v * 0.75 > 0.5 ? 1 : 0} 1 ${at(v)}`;
+};
+type Hand = Dial | 'all';
+function Desk({ on, still }: WidgetProps) {
+  const id = useId();
+  const s = useRef({
+    t: 0,
+    held: null as Hand | null,
+    /** What it was last pressed on, and when. */
+    last: { id: null as Hand | null, at: -Infinity },
+    near: false,
+    /** Everything follows what it's set to on a spring, a little past it and back. */
+    now: { ...AS_IS, all: 0, press: 0 } as Record<Dial | 'all' | 'press', number>,
+    v: { hue: 0, spread: 0, weight: 0, all: 0, press: 0 } as Record<Dial | 'all' | 'press', number>,
+  }).current;
+  useFrames(on, (dt) => {
+    if (!tweaks.owned()) {
+      s.t = s.near || still ? 0 : s.t + dt;
+      const k = smooth(clamp((s.t - 0.35) / 0.5));
+      tweaks.show({ hue: 0.5 + k * 0.3 * Math.sin((s.t - 0.35) * 1.5), spread: 0.5 + k * 0.22 * Math.sin((s.t - 0.35) * 2.1), weight: 0.6 - k * 0.18 * (1 - Math.cos((s.t - 0.35) * 2.4)), all: s.t > 1.2 && s.t % 6 < 4.4 });
+    }
+    const set = tweaks.get();
+    const to = { ...set, all: set.all ? 1 : 0, press: s.held && s.held !== 'all' ? 1 : 0 };
+    for (const key of Object.keys(s.now) as (keyof typeof s.now)[]) {
+      if (still) s.now[key] = to[key];
+      else
+        for (let n = 0; n < 4; n++) {
+          s.v[key] += ((to[key] - s.now[key]) * (key === 'all' ? 420 : 620) - s.v[key] * (key === 'all' ? 24 : 27)) * (dt / 4);
+          s.now[key] += s.v[key] * (dt / 4);
+        }
+    }
+  });
+  useEffect(() => {
+    if (!on) {
+      s.t = 0;
+      s.near = false;
+      tweaks.show({});
+    }
+  }, [on, s]);
+
+  const put = (key: Dial, v: number) => {
+    const [was, to] = [tweaks.get()[key], clamp(v)];
+    tweaks.put({ [key]: to });
+    // It clicks as it turns.
+    if (Math.floor(was * CLICKS) !== Math.floor(to * CLICKS)) note(700 + to * 900, 0.035, 0.03);
+  };
+  const flip = () => {
+    const all = !tweaks.get().all;
+    tweaks.put({ all });
+    note(all ? 523 : 392, 0.16, 0.05);
+    note(all ? 784 : 262, 0.26, 0.035);
+  };
+  const along = (x: number) => (x - HUES.from) / (HUES.to - HUES.from);
+  const down = (p: P) => {
+    const what: Hand = p.y > 68 ? 'hue' : p.x > 130 ? 'all' : p.x > 67 ? 'spread' : 'weight';
+    const again = s.last.id === what && performance.now() - s.last.at < 320;
+    s.last = { id: what, at: performance.now() };
+    if (what === 'all') return flip();
+    s.held = what;
+    if (again) put(what, AS_IS[what]);
+    else if (what === 'hue') put('hue', along(p.x));
+  };
+  const drag = (p: P, d: P) => {
+    if (s.held === 'hue') put('hue', along(p.x));
+    else if (s.held && s.held !== 'all') put(s.held, tweaks.get()[s.held] + (d.x - d.y) / 90);
+  };
+  const control = (key: Dial, name: string) => ({
+    role: 'slider',
+    tabIndex: 0,
+    className: 'ui-control',
+    'aria-label': name,
+    'aria-valuemin': 0,
+    'aria-valuemax': 100,
+    'aria-valuenow': Math.round(tweaks.get()[key] * 100),
+    onKeyDown: (e: KeyboardEvent) => {
+      const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      put(key, tweaks.get()[key] + d * 0.05);
+    },
+  });
+  const { hue, spread, weight, all } = s.now;
+  const lit = clamp(all);
+  const stops = tube(hue);
+  const times = timesAt(spread);
+  const thumb = { x: lerp(HUES.from, HUES.to, clamp(hue)), long: Math.min(7, Math.abs(s.v.hue) * 2.2) };
+  const fast = Math.min(8, Math.abs(s.v.all) * 0.9);
+  /** The tube lying across something `wide`, as often as it is across the quote. */
+  const wash = (key: string, x: number, wide: number, n: number) => (
+    <linearGradient id={`${id}-${key}`} gradientUnits="userSpaceOnUse" spreadMethod="repeat" x1={f(x + wide / 2 - wide / 2 / n)} x2={f(x + wide / 2 - wide / 2 / n + (2 * wide) / n)} y1={0} y2={0}>
+      {stops.map(([at, c], i) => <stop key={i} offset={at} style={{ stopColor: c }} />)}
+    </linearGradient>
+  );
+  return (
+    <Face
+      name="Colour and weight"
+      bg={SLATE}
+      grab="pointer"
+      tall={BEATS_H}
+      onHover={() => (s.near = true)}
+      onLeave={() => (s.near = false)}
+      onDown={down}
+      onDrag={drag}
+      onUp={() => (s.held = null)}
+    >
+      <defs>
+        {/* Around the middle of its own dial. */}
+        {wash('cap', -12.5, 25, times)}
+        {wash('on', SWITCH.x, SWITCH.w, 1)}
+        <linearGradient id={`${id}-hues`}>
+          {Array.from({ length: 13 }, (_, i) => <stop key={i} offset={i / 12} style={{ stopColor: inkAt(i / 12) }} />)}
+        </linearGradient>
+      </defs>
+      {DIALS.map(({ id: key, x, name }) => {
+        const v = s.now[key];
+        const turn = (v - 0.5) * 270;
+        const size = 1 - 0.05 * (s.held === key ? clamp(s.now.press, 0, 1.4) : 0);
+        return (
+          <g key={key} {...control(key, name)}>
+            <path d={arc(x, DIAL_Y, 27, 1)} fill="none" stroke="#4b4f52" strokeWidth={2.6} strokeLinecap="round" />
+            <path d={arc(x, DIAL_Y, 27, clamp(v, 0.001))} fill="none" stroke="#fff" strokeWidth={2.6} strokeLinecap="round" />
+            <g transform={`translate(${x} ${DIAL_Y}) scale(${f(size)})`}>
+              <circle r={22} fill="#24272a" />
+              {key === 'spread' && <circle r={12.5} fill={`url(#${id}-cap)`} />}
+              <circle cx={f(Math.sin((turn * Math.PI) / 180) * 17.6)} cy={f(-Math.cos((turn * Math.PI) / 180) * 17.6)} r={2.1} fill="#fff" />
+              {key === 'weight' && (
+                <T x={0} y={6.4} s={23} w={Math.round(clamp(weightAt(v), 300, 900))} a="middle" face="Display">
+                  a
+                </T>
+              )}
+            </g>
+          </g>
+        );
+      })}
+      <g
+        role="switch"
+        tabIndex={0}
+        className="ui-control"
+        aria-label="Light the whole quote"
+        aria-checked={tweaks.get().all}
+        onKeyDown={(e) => {
+          if (e.key !== ' ' && e.key !== 'Enter') return;
+          e.preventDefault();
+          flip();
+        }}
+      >
+        <rect x={SWITCH.x} y={SWITCH.y} width={SWITCH.w} height={SWITCH.h} rx={SWITCH.h / 2} fill="#24272a" />
+        <rect x={SWITCH.x} y={SWITCH.y} width={SWITCH.w} height={SWITCH.h} rx={SWITCH.h / 2} fill={`url(#${id}-on)`} opacity={f(lit)} />
+        <rect x={f(lerp(SWITCH.x + 3, SWITCH.x + SWITCH.w - 23, clamp(all, -0.05, 1.05)) - fast / 2)} y={SWITCH.y + 3} width={f(20 + fast)} height={20} rx={10} fill={mix('#8a8d8f', '#ffffff', lit)} />
+      </g>
+      <g {...control('hue', 'Which colours')}>
+        <rect x={HUES.from - 8} y={HUES.y - 3} width={HUES.to - HUES.from + 16} height={6} rx={3} fill={`url(#${id}-hues)`} />
+        <rect x={f(thumb.x - 10 - thumb.long / 2)} y={HUES.y - 10 + thumb.long / 5} width={f(20 + thumb.long)} height={f(20 - thumb.long * 0.4)} rx={10} fill="#fff" />
+        <circle cx={f(thumb.x)} cy={HUES.y} r={f(5 + 1.5 * (s.held === 'hue' ? clamp(s.now.press) : 0))} style={{ fill: inkAt(hue) }} />
+      </g>
     </Face>
   );
 }
@@ -1491,6 +1660,7 @@ export const UI_WIDGETS = {
   day: { View: Day, name: 'Day', note: 'Pull the sun across the sky.', for: 'life' },
   beats: { View: Beats, name: 'Beats', note: 'Press the dots to write a beat, then drag the circles for tone, echo and speed. The bar is volume.', for: 'life' },
   signup: { View: SignUp, name: 'Sign-up', note: 'Press a field and it goes. The note underneath says why that works.', for: 'service' },
+  desk: { View: Desk, name: 'Colour desk', note: 'Two dials, a switch and a slider, for the quote itself: how heavy it is, and its colours.', for: 'service' },
   dash: { View: Dashboard, name: 'Dashboard', note: 'Pick anything up. It calms down and goes where it belongs.', for: 'service' },
   meet: { View: Meet, name: 'Find an hour', note: 'Slide to the one hour that is kind to all three.', for: 'service' },
   anysize: { View: AnySize, name: 'Any size', note: 'Pull the edge. What matters most is the last to go.', for: 'service' },
@@ -1506,7 +1676,7 @@ export const UI_WIDGETS = {
 } satisfies Record<string, { View: ComponentType<WidgetProps>; name: string; note: string; for: Slot }>;
 export type WidgetId = keyof typeof UI_WIDGETS;
 /** These stand up out of the chip, cut off at its bottom edge. */
-export const isRiser = (id: WidgetId) => id === 'beats' || id === 'signup' || id === 'dash';
+export const isRiser = (id: WidgetId) => id === 'beats' || id === 'signup' || id === 'desk' || id === 'dash';
 /** These take over the whole chip, word and all. */
 export const isScene = (id: WidgetId) => id === 'swing';
 export const isWidget = (id: string | null | undefined): id is WidgetId => !!id && id in UI_WIDGETS;

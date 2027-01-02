@@ -13,9 +13,9 @@ import './page-strip.css';
 
 const PRESSABLE = 'strip-tab transition-colors hover:text-[#2CA152]';
 
-export function PageStrip({ left, right, children }: { left?: ReactNode; right?: ReactNode; children?: ReactNode }) {
+export function PageStrip({ left, right, over, children }: { left?: ReactNode; right?: ReactNode; /** The page scrolls under it, so the words need black behind them. */ over?: boolean; children?: ReactNode }) {
   return (
-    <div className="strip">
+    <div className="strip" data-over={over || undefined}>
       <div className="strip-side">{left}</div>
       {children}
       <div className="strip-side">{right}</div>
