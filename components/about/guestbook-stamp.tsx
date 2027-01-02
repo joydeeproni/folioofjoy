@@ -1,11 +1,17 @@
 'use client';
 
+import { useId } from 'react';
+import dynamic from 'next/dynamic';
 import { hexFor } from '@/lib/guestbook/types';
 import type { Stamp } from '@/lib/guestbook/types';
 import { STAMP_DEFAULTS, type StampDesign } from '@/lib/guestbook/design';
+import { impressionAt } from '@/lib/guestbook/impression';
+import { hasSouvenir } from '@/lib/guestbook/souvenir';
 import { SCRIPT_FONTS, STAMP_DISPLAY, STAMP_MONO } from './stamp-fonts';
 import { BengaliStamp } from './bengali-stamp';
 import { GlobeStamp, PassportStamp } from './stamp-styles';
+
+const SouvenirStamp = dynamic(() => import('./souvenir-stamp'), { ssr: false });
 
 // Arc paths for the two rings of text. Both run LEFT-TO-RIGHT (x=10 → x=90);
 // what differs is the sweep flag, which picks the half of the circle travelled:
@@ -101,10 +107,43 @@ export function GuestbookStamp({
 }) {
   const hex = hexFor(stamp.color);
   const script = SCRIPT_FONTS[stamp.font] ?? SCRIPT_FONTS.pixel;
-  const style = stamp.style ?? 'postal';
+  // A souvenir whose artwork is gone still prints, as its country's pixel stamp.
+  const style =
+    stamp.style === 'souvenir' && !hasSouvenir(stamp.country) ? 'bengali' : (stamp.style ?? 'postal');
   // Mask/clip ids inside the passport and globe styles have to be unique per
   // stamp, or 40 stamps on a spread would all resolve to the first one's mask.
-  const uid = stamp.id.replace(/[^a-zA-Z0-9]/g, '');
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  // Only the Bengali and souvenir stamps take a varied impression: the older
+  // styles stay exactly as they were pressed, and the ghost under the cursor
+  // stays even.
+  const varied = style === 'bengali' || style === 'souvenir';
+  const impression = varied && !preview ? impressionAt(stamp.x, stamp.y) : null;
+  const label = `${stamp.line}, ${pressDate(stamp.at)}`;
+
+  if (style === 'souvenir') {
+    return (
+      <div
+        role="img"
+        aria-label={label}
+        title={`${stamp.line} — ${pressDate(stamp.at)}`}
+        className="h-full w-full"
+        style={
+          {
+            color: hex,
+            // The small and compact dies paint their cuts in the paper colour.
+            // Under `screen`, black adds nothing to the page, so the cut shows
+            // the real paper, shading and dots included.
+            '--stock': '#000',
+            mixBlendMode: design.blend,
+            ...impression?.style,
+            opacity: preview ? design.opacity * 0.42 : design.opacity * (impression?.ink ?? 1),
+          } as React.CSSProperties
+        }
+      >
+        <SouvenirStamp stamp={stamp} />
+      </div>
+    );
+  }
 
   return (
     <svg
@@ -122,10 +161,12 @@ export function GuestbookStamp({
         // all line art on transparent, so they layer as ink.
         mixBlendMode:
           style === 'globe' ? 'normal' : (design.blend as React.CSSProperties['mixBlendMode']),
-        opacity: preview ? design.opacity * 0.42 : design.opacity,
+        maskImage: style === 'bengali' ? 'url(/guestbook/paper.svg)' : undefined,
+        ...impression?.style,
+        opacity: preview ? design.opacity * 0.42 : design.opacity * (impression?.ink ?? 1),
       }}
       role="img"
-      aria-label={`${stamp.line}, ${pressDate(stamp.at)}`}
+      aria-label={label}
     >
       <title>{`${stamp.line} — ${pressDate(stamp.at)}`}</title>
 

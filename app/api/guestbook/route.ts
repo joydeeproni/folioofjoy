@@ -3,11 +3,12 @@ import { NextResponse } from 'next/server';
 import { countryOf, visitorHash } from '@/lib/visitor';
 import { greetingFor } from '@/lib/guestbook/greetings';
 import { safeStampPosition } from '@/lib/guestbook/layout';
-import { pageCounts, readPage, writeStamp } from '@/lib/guestbook/store';
+import { hasSouvenir, placeSouvenir } from '@/lib/guestbook/souvenir';
+import { pageCounts, pageIds, readPage, writeStamp } from '@/lib/guestbook/store';
 import {
   MAX_PAGES,
-  NEW_STAMP_STYLE,
   PAGE_CAPACITY,
+  ROOMY_PAGE,
   stampColor,
   stampRotation,
   type Stamp,
@@ -23,14 +24,42 @@ function firstOpenPage(counts: Map<number, number>): number | null {
   return null;
 }
 
+// A stamp's id ends in the hash of the visitor who pressed it.
+const signedBy = (id: string, visitor: string) => id.endsWith(`-${visitor}`);
+
+// Where a visitor is turned to on arrival: the first page they have not signed
+// that still has paper to spare, or failing that the first they can stamp at all.
+function landingPage(ids: Map<number, string[]>, visitor: string): number | null {
+  const firstUnder = (limit: number) => {
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const on = ids.get(page) ?? [];
+      if (on.length < limit && !on.some((id) => signedBy(id, visitor))) return page;
+    }
+    return null;
+  };
+  return firstUnder(ROOMY_PAGE) ?? firstUnder(PAGE_CAPACITY);
+}
+
 const visualSeed = (visitor: string, page: number) => `${visitor}:p${page}`;
+
+// A country with a souvenir stamp gets it, pressed nearly straight because its
+// lettering is meant to be read. Everyone else gets the Bengali pixel stamp.
+function lookFor(country: string, seed: string) {
+  const souvenir = hasSouvenir(country);
+  return {
+    style: souvenir ? ('souvenir' as const) : ('bengali' as const),
+    rot: stampRotation(seed, souvenir ? 8 : 16),
+    color: stampColor(seed),
+  };
+}
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const page = Math.max(1, Math.min(MAX_PAGES, Number(url.searchParams.get('page')) || 1));
 
   try {
-    const [stamps, counts] = await Promise.all([readPage(page), pageCounts()]);
+    const [stamps, ids] = await Promise.all([readPage(page), pageIds()]);
+    const counts = new Map([...ids].map(([n, on]) => [n, on.length]));
     const pagesInUse = Math.max(1, ...[...counts.keys()]);
     const totalStamps = [...counts.values()].reduce((total, count) => total + count, 0);
     const visitor = visitorHash(req);
@@ -45,19 +74,18 @@ export async function GET(req: Request) {
         capacity: PAGE_CAPACITY,
         totalStamps,
         firstOpenPage: firstOpenPage(counts),
+        landingPage: landingPage(ids, visitor),
         // Whether THIS visitor already signed this page. The server owns this — it
         // holds the stamps and the visitor hash. The client used to track it in
         // localStorage, which went stale the moment stamps were removed from the
         // store and then locked the visitor out of a page they hadn't signed.
-        mine: stamps.some((s) => s.id.endsWith(`-${visitor}`)),
+        mine: stamps.some((s) => signedBy(s.id, visitor)),
         // What this visitor's stamp will say, so the UI can show a true preview
         // before they commit to pressing it.
         preview: {
           country,
           ...greetingFor(country),
-          color: stampColor(seed),
-          style: NEW_STAMP_STYLE,
-          rot: stampRotation(seed),
+          ...lookFor(country, seed),
         },
       },
       { headers: { 'cache-control': 'no-store' } },
@@ -93,7 +121,7 @@ export async function POST(req: Request) {
     // One stamp per visitor per page. Overlapping is the whole point, but a
     // single visitor shouldn't be able to bury the page on their own.
     const visitor = visitorHash(req);
-    if (existing.some((s) => s.id.endsWith(`-${visitor}`))) {
+    if (existing.some((s) => signedBy(s.id, visitor))) {
       return NextResponse.json(
         { error: 'already stamped this page', alreadyStamped: true },
         { status: 409 },
@@ -105,22 +133,19 @@ export async function POST(req: Request) {
     // Visitor hash is the id's suffix so the per-page check above needs no
     // second index and no stored IP.
     const id = `${Date.now().toString(36)}-${randomUUID().slice(0, 8)}-${visitor}`;
-    const seed = visualSeed(visitor, page);
-    const rot = stampRotation(seed);
-    const position = safeStampPosition(
-      typeof x === 'number' ? x : 0.5,
-      typeof y === 'number' ? y : 0.5,
-      rot,
-    );
+    const look = lookFor(country, visualSeed(visitor, page));
+    const px = typeof x === 'number' ? x : 0.5;
+    const py = typeof y === 'number' ? y : 0.5;
+    const position =
+      look.style === 'souvenir'
+        ? placeSouvenir(country, px, py, look.rot, existing)
+        : safeStampPosition(px, py, look.rot);
 
     const stamp: Stamp = {
       id,
       page,
-      x: position.x,
-      y: position.y,
-      rot,
-      color: stampColor(seed),
-      style: NEW_STAMP_STYLE,
+      ...position,
+      ...look,
       country,
       hello: g.hello,
       place: g.place,

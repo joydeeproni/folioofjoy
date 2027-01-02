@@ -1,0 +1,167 @@
+{
+  "CN": {
+    "status": "approved"
+  },
+  "IN": {
+    "status": "approved"
+  },
+  "US": {
+    "status": "approved"
+  },
+  "ID": {
+    "status": "approved"
+  },
+  "BR": {
+    "status": "approved"
+  },
+  "RU": {
+    "status": "approved"
+  },
+  "NG": {
+    "status": "approved"
+  },
+  "JP": {
+    "status": "approved"
+  },
+  "PK": {
+    "status": "approved"
+  },
+  "BD": {
+    "status": "approved"
+  },
+  "MX": {
+    "status": "approved"
+  },
+  "PH": {
+    "status": "approved"
+  },
+  "VN": {
+    "status": "approved"
+  },
+  "EG": {
+    "status": "approved"
+  },
+  "DE": {
+    "status": "approved"
+  },
+  "TR": {
+    "status": "approved"
+  },
+  "IR": {
+    "status": "approved"
+  },
+  "GB": {
+    "status": "approved"
+  },
+  "FR": {
+    "status": "approved"
+  },
+  "TH": {
+    "status": "approved"
+  },
+  "IT": {
+    "status": "approved"
+  },
+  "KR": {
+    "status": "approved"
+  },
+  "ES": {
+    "status": "approved"
+  },
+  "PL": {
+    "status": "approved"
+  },
+  "ZA": {
+    "status": "approved"
+  },
+  "CA": {
+    "status": "approved"
+  },
+  "UA": {
+    "status": "approved"
+  },
+  "KE": {
+    "status": "approved"
+  },
+  "DZ": {
+    "status": "approved"
+  },
+  "AU": {
+    "status": "approved"
+  },
+  "NL": {
+    "status": "approved"
+  },
+  "EC": {
+    "status": "approved"
+  },
+  "LK": {
+    "status": "approved"
+  },
+  "UG": {
+    "status": "approved"
+  },
+  "CM": {
+    "status": "approved"
+  },
+  "SE": {
+    "status": "approved"
+  },
+  "BO": {
+    "status": "approved"
+  },
+  "IL": {
+    "status": "approved"
+  },
+  "AE": {
+    "status": "approved"
+  },
+  "BY": {
+    "status": "approved"
+  },
+  "AT": {
+    "status": "approved"
+  },
+  "SN": {
+    "status": "approved"
+  },
+  "CU": {
+    "status": "approved"
+  },
+  "HN": {
+    "status": "approved"
+  },
+  "DK": {
+    "status": "approved"
+  },
+  "RS": {
+    "status": "approved"
+  },
+  "FI": {
+    "status": "approved"
+  },
+  "SG": {
+    "status": "approved"
+  },
+  "NZ": {
+    "status": "approved"
+  },
+  "HR": {
+    "status": "approved"
+  },
+  "CR": {
+    "status": "approved"
+  },
+  "GE": {
+    "status": "approved"
+  },
+  "LT": {
+    "status": "approved"
+  },
+  "PA": {
+    "status": "approved"
+  },
+  "LV": {
+    "status": "approved"
+  }
+}

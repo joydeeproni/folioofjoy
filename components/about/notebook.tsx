@@ -1,6 +1,8 @@
 'use client';
 
-import { forwardRef, useState, type ReactNode } from 'react';
+import { forwardRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useReducedMotion } from 'motion/react';
+import styles from './notebook.module.css';
 import { NOTEBOOK_DEFAULTS, type NotebookDesign } from '@/lib/guestbook/design';
 
 // An open notebook spread — two black dotted leaves meeting at a spine, with
@@ -23,70 +25,111 @@ import { NOTEBOOK_DEFAULTS, type NotebookDesign } from '@/lib/guestbook/design';
 // the gutter gradient, the rounded outer corners, the page stack and the contact
 // shadow doing that work.
 
-function DotGrid({ design }: { design: NotebookDesign }) {
-  const { dotPitch: p, dotRadius: r, dotOpacity: o } = design;
-  return (
-    <svg aria-hidden className="absolute inset-0 h-full w-full">
-      <defs>
-        <pattern id="nb-dots" width={p} height={p} patternUnits="userSpaceOnUse">
-          <circle cx={r + 0.5} cy={r + 0.5} r={r} fill={`rgba(237,234,224,${o})`} />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#nb-dots)" />
-    </svg>
-  );
-}
+type Side = 'left' | 'right';
 
-// One leaf. `side` decides which edge is the fold, which drives the corner
-// rounding and the direction of the gutter gradient.
-function Leaf({ side, design }: { side: 'left' | 'right'; design: NotebookDesign }) {
-  const { cornerRadius: cr, pageColor, gutterWidth, gutterDark, spineHighlight, leafRotY } = design;
-  const isLeft = side === 'left';
+function Leaf({ side, design }: {
+  side: Side;
+  design: NotebookDesign;
+}) {
+  const {
+    cornerRadius, pageColor, gutterWidth, gutterDark, spineHighlight, leafRotY,
+    dotPitch, dotRadius, dotOpacity,
+  } = design;
+  const left = side === 'left';
+  const radius = `${cornerRadius}px`;
 
   return (
     <div
-      className="relative h-full flex-1 overflow-hidden"
+      className={styles.leaf}
       style={{
+        '--out': left ? 'left' : 'right',
+        '--gutter': `${gutterWidth}%`,
+        '--shade': gutterDark,
+        '--glint': spineHighlight,
         backgroundColor: pageColor,
-        borderTopLeftRadius: isLeft ? cr : 0,
-        borderBottomLeftRadius: isLeft ? cr : 0,
-        borderTopRightRadius: isLeft ? 0 : cr,
-        borderBottomRightRadius: isLeft ? 0 : cr,
-        // Outer edges tip away from the reader, the way an open book settles on a
-        // desk. Origin on the fold so the halves stay joined as they rotate.
-        transform: `rotateY(${isLeft ? -leafRotY : leafRotY}deg)`,
-        transformOrigin: isLeft ? 'right center' : 'left center',
-      }}
-    >
-      <DotGrid design={design} />
+        backgroundImage: `radial-gradient(circle, rgba(237,234,224,${dotOpacity}) ${dotRadius * 0.6}px, transparent ${dotRadius + 0.5}px)`,
+        backgroundSize: `${dotPitch}px ${dotPitch}px`,
+        borderRadius: left ? `${radius} 0 0 ${radius}` : `0 ${radius} ${radius} 0`,
+        transform: `rotateY(${left ? -leafRotY : leafRotY}deg)`,
+        transformOrigin: left ? 'right center' : 'left center',
+      } as CSSProperties}
+    />
+  );
+}
 
-      {/* Paper curving down into the gutter — the main depth cue. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0"
-        style={{
-          [isLeft ? 'right' : 'left']: 0,
-          width: `${gutterWidth}%`,
-          background: `linear-gradient(to ${isLeft ? 'right' : 'left'},
-            rgba(0,0,0,0) 0%,
-            rgba(0,0,0,${gutterDark * 0.35}) 55%,
-            rgba(0,0,0,${gutterDark}) 100%)`,
-        }}
-      />
-
-      {/* A thin lift of light along the outer edge, where a real page catches the
-          room. Without it the leaf dissolves into the background. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0"
-        style={{
-          [isLeft ? 'left' : 'right']: 0,
-          width: '1px',
-          background: `rgba(237,234,224,${spineHighlight * 2.2})`,
-        }}
-      />
+// Clip in spread coordinates so a mark through the fold splits between faces.
+function HalfInk({ side, children }: { side: Side; children: ReactNode }) {
+  return (
+    <div className="absolute inset-y-0 w-[200%]" style={{ [side]: 0 }}>
+      {children}
     </div>
   );
+}
+
+// THE TURNING SHEET
+//
+// One number, --turn, runs from 0 to 1 and everything else follows from it:
+// the bend of the paper, the light on it and the shadow it throws.
+//
+// The sheet is a chain of narrow strips, each hinged to the one before. Every
+// strip runs the same eased swing from 0° to 180°, but the ones nearer the
+// spine start later, so the free edge leads: the page peels up from its outer
+// edge, arches over, and its outer edge lies down first.
+const LAG = 0.24;
+const swing = (i: number, n: number) => {
+  const delay = LAG * (1 - i / (n - 1));
+  return `90deg * (1 - cos(clamp(0, (var(--turn) - ${delay.toFixed(3)}) / ${1 - LAG}, 1) * 180deg))`;
+};
+
+function Sheet({ strips, front, back, design, children, incoming }: {
+  strips: number;
+  front: Side;
+  back: Side;
+  design: NotebookDesign;
+  children: ReactNode;
+  incoming: ReactNode;
+}) {
+  let chain: ReactNode = null;
+  for (let i = strips - 1; i >= 0; i--) {
+    const own = swing(i, strips);
+    const inner = i ? `(${swing(i - 1, strips)} + ${own}) / 2` : own;
+    const outer = i < strips - 1 ? `(${own} + ${swing(i + 1, strips)}) / 2` : own;
+    const page = (side: Side, ink: ReactNode) => (
+      // The whole leaf, slid so this strip shows its own slice of it.
+      <div
+        className="absolute inset-y-0 flex"
+        style={{ width: `${strips * 100}%`, [side === front ? back : front]: `${-i * 100}%` }}
+      >
+        <Leaf side={side} design={design} />
+        <HalfInk side={side}>{ink}</HalfInk>
+      </div>
+    );
+    chain = (
+      <div
+        className={styles.strip}
+        style={{
+          [back]: i ? '100%' : '50%',
+          width: i ? '100%' : `${50 / strips}%`,
+          transformOrigin: `${back} center`,
+          rotate: `y calc(var(--sign) * (${own} - ${i ? swing(i - 1, strips) : '0deg'}))`,
+          '--ai': `calc(${inner})`,
+          '--ao': `calc(${outer})`,
+        } as CSSProperties}
+      >
+        <div className={styles.face} style={{ '--f': 1, '--outward': front } as CSSProperties}>
+          {page(front, children)}
+        </div>
+        <div
+          className={styles.face}
+          style={{ transform: 'rotateY(180deg)', '--f': -1, '--outward': back } as CSSProperties}
+        >
+          {page(back, incoming)}
+        </div>
+        {chain}
+      </div>
+    );
+  }
+  return chain;
 }
 
 export const Notebook = forwardRef<
@@ -100,6 +143,8 @@ export const Notebook = forwardRef<
     onPress?: (x: number, y: number) => void;
     onHover?: (p: { x: number; y: number } | null) => void;
     cursor?: string;
+    incoming?: ReactNode;
+    onTurnEnd?: () => void;
     turning?: 'next' | 'prev' | null;
     /** Clicking the outer edge of a leaf turns the book. */
     onTurn?: (dir: 'next' | 'prev') => void;
@@ -121,6 +166,8 @@ export const Notebook = forwardRef<
     onHover,
     cursor = 'default',
     turning = null,
+    incoming,
+    onTurnEnd,
     onTurn,
     canTurnPrev = true,
     canTurnNext = true,
@@ -148,10 +195,18 @@ export const Notebook = forwardRef<
 
   // The visible window of the spread, in spread fractions. A single leaf is half
   // the spread, so it gets a wider band to stay a comfortable thumb target.
+  const reduce = useReducedMotion();
   const single = view !== 'spread';
+  const front = turning === 'next' ? 'right' : 'left';
+  const back = front === 'right' ? 'left' : 'right';
+  const flipping = turning && !reduce;
   const lo = view === 'right' ? 0.5 : 0;
   const hi = view === 'left' ? 0.5 : 1;
   const zone = edgeZone ?? (single ? 0.16 : 0.11);
+  // Fewer strips on a phone: each one carries its own copy of the ink.
+  const strips = single ? 5 : 8;
+  // How far the sheet as a whole has swung, for the shadow it casts.
+  const lean = `(${swing(0, strips)} + ${swing(strips - 1, strips)}) / 2`;
 
   // The outer edge of the visible page turns the book; the interior is left to
   // the page so "press anywhere to leave your mark" stays true of the paper you
@@ -198,14 +253,16 @@ export const Notebook = forwardRef<
           // slid so the chosen leaf fills the frame.
           width: single ? '200%' : undefined,
           transform: `${single ? `translateX(${view === 'right' ? '-50%' : '0%'}) ` : ''}rotateX(${tiltX}deg)`,
-          transition: single ? 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)' : undefined,
+          transition: single && !reduce
+            ? `transform ${turning ? turnDuration : 0.42}s cubic-bezier(0.42, 0, 0.35, 1)`
+            : undefined,
           aspectRatio: `${leafAspect * 2}`,
         }}
       >
         {/* Page stack: slivers peeking past each outer edge. Edges only — never
             pointer targets. */}
         {Array.from({ length: Math.round(stackCount) }, (_, i) => {
-          const d = (i + 1) * stackOffset;
+          const d = (Math.round(stackCount) - i) * stackOffset;
           return (
             <div
               key={i}
@@ -215,8 +272,8 @@ export const Notebook = forwardRef<
                 inset: `${d * 0.5}px -${d}px -${d * 0.5}px -${d}px`,
                 backgroundColor: pageColor,
                 borderRadius: cornerRadius,
-                opacity: 1 - i * 0.22,
-                boxShadow: `0 0 0 1px rgba(237,234,224,${spineHighlight * 0.7})`,
+                border: '1px solid rgba(237,234,224,0.12)',
+                boxShadow: `0 2px 4px #000b, inset 0 1px rgba(237,234,224,${spineHighlight})`,
               }}
             />
           );
@@ -226,7 +283,7 @@ export const Notebook = forwardRef<
         <div
           ref={ref}
           onPointerMove={(e) => {
-            if (e.pointerType === 'touch') return;
+            if (turning || e.pointerType === 'touch') return;
             const f = toFraction(e, e.currentTarget);
             const z = edgeAt(f.x);
             setEdge(z);
@@ -242,6 +299,7 @@ export const Notebook = forwardRef<
             const f = toFraction(e, e.currentTarget);
             const z = edgeAt(f.x);
             if (z) {
+              setEdge(null);
               onTurn?.(z);
               return;
             }
@@ -253,9 +311,15 @@ export const Notebook = forwardRef<
           tabIndex={onPress ? 0 : undefined}
           aria-label={onPress ? 'Press a stamp into the guestbook' : undefined}
           onKeyDown={(e) => {
+            if (turning) return;
+            if (onTurn && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+              e.preventDefault();
+              onTurn(e.key === 'ArrowRight' ? 'next' : 'prev');
+              return;
+            }
             if (!onPress || (e.key !== 'Enter' && e.key !== ' ')) return;
             e.preventDefault();
-            onPress(0.25 + Math.random() * 0.5, 0.25 + Math.random() * 0.5);
+            onPress(lo + (hi - lo) * (0.25 + Math.random() * 0.5), 0.25 + Math.random() * 0.5);
           }}
           className="absolute inset-0 flex overflow-hidden select-none outline-none focus-visible:ring-1 focus-visible:ring-white/40"
           style={{ cursor: edge ? 'pointer' : cursor, borderRadius: cornerRadius }}
@@ -263,12 +327,39 @@ export const Notebook = forwardRef<
           <Leaf side="left" design={design} />
           <Leaf side="right" design={design} />
 
-          {/* Ink. One layer over both leaves, in the spread's own 0–1 space, so a
-              stamp can straddle the gutter the way real ink does. */}
-          <div className="pointer-events-none absolute inset-0">{children}</div>
+          {flipping ? (
+            <div className="pointer-events-none absolute inset-0" aria-hidden>
+              {/* The two stationary halves belong to different spreads. */}
+              <div className={styles.half} style={{ [back]: 0 }}>
+                <HalfInk side={back}>{children}</HalfInk>
+              </div>
+              <div className={styles.half} style={{ [front]: 0 }}>
+                <HalfInk side={front}>{incoming}</HalfInk>
+              </div>
+              {/* The shadow the lifted sheet throws on the right-hand page. */}
+              <div
+                className={`${styles.cast} ${styles.flip}`}
+                style={{
+                  '--duration': `${turnDuration}s`,
+                  '--lean': turning === 'next' ? `calc(${lean})` : `calc(180deg - (${lean}))`,
+                } as CSSProperties}
+              />
+            </div>
+          ) : (
+            <div className="pointer-events-none absolute inset-0">
+              {children}
+              {turning && (
+                <div className={styles.fade} onAnimationEnd={onTurnEnd}>
+                  <Leaf side="left" design={design} />
+                  <Leaf side="right" design={design} />
+                  <div className="absolute inset-0">{incoming}</div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Hover affordance on whichever outer edge is armed. */}
-          {onTurn &&
+          {onTurn && !turning &&
             (['prev', 'next'] as const).filter((dir) =>
               dir === 'prev' ? canTurnPrev : canTurnNext,
             ).map((dir) => (
@@ -312,30 +403,27 @@ export const Notebook = forwardRef<
                 rgba(0,0,0,0.95) 55%, rgba(0,0,0,0.85) 100%)`,
             }}
           />
-
-          {/* Page-turn leaf, mounted only mid-turn. Its rotateY needs a 3D
-              context, scoped to this wrapper rather than the whole spread. */}
-          {turning && (
-            <div
-              className="pointer-events-none absolute inset-0"
-              style={{ transformStyle: 'preserve-3d' }}
-            >
-              <div
-                aria-hidden
-                className="absolute inset-y-0"
-                style={{
-                  [turning === 'next' ? 'right' : 'left']: 0,
-                  width: '50%',
-                  backgroundColor: pageColor,
-                  transformOrigin: turning === 'next' ? 'left center' : 'right center',
-                  animation: `nb-turn-${turning} ${turnDuration}s cubic-bezier(0.42, 0, 0.35, 1) forwards`,
-                  boxShadow: '0 0 40px rgba(0,0,0,0.8)',
-                  borderRadius: cornerRadius,
-                }}
-              />
-            </div>
-          )}
         </div>
+
+        {/* Outside the clipped spread so the lifted edge can project past it. */}
+        {flipping && (
+          <div
+            aria-hidden
+            className={`pointer-events-none absolute inset-0 ${styles.flip}`}
+            style={{
+              perspective: perspective * 1.45,
+              '--duration': `${turnDuration}s`,
+              '--sign': turning === 'next' ? -1 : 1,
+            } as CSSProperties}
+            onAnimationEnd={(event) => {
+              if (event.target === event.currentTarget) onTurnEnd?.();
+            }}
+          >
+            <Sheet strips={strips} front={front} back={back} design={design} incoming={incoming}>
+              {children}
+            </Sheet>
+          </div>
+        )}
       </div>
 
       {/* Status chrome centres on the visible frame, not the (possibly

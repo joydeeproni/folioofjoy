@@ -46,16 +46,21 @@ export async function writeStamp(stamp: Stamp): Promise<void> {
   });
 }
 
-// Cheap page census — how many stamps sit on each page, without fetching any
-// bodies. Used to find the first page with room.
-export async function pageCounts(): Promise<Map<number, number>> {
+// Cheap page census: the ids of the stamps on each page, without fetching any
+// bodies. An id ends in its visitor's hash, so this also says who signed where.
+export async function pageIds(): Promise<Map<number, string[]>> {
   const { blobs } = await list({ prefix: `${PREFIX}/` });
-  const counts = new Map<number, number>();
+  const ids = new Map<number, string[]>();
   for (const b of blobs) {
-    const m = b.pathname.match(/^guestbook\/p(\d+)\//);
+    const m = b.pathname.match(/^guestbook\/p(\d+)\/(.+)\.json$/);
     if (!m) continue;
     const page = Number(m[1]);
-    counts.set(page, (counts.get(page) ?? 0) + 1);
+    ids.set(page, [...(ids.get(page) ?? []), m[2]]);
   }
-  return counts;
+  return ids;
+}
+
+// How many stamps sit on each page. Used to find the first page with room.
+export async function pageCounts(): Promise<Map<number, number>> {
+  return new Map([...(await pageIds())].map(([page, ids]) => [page, ids.length]));
 }
